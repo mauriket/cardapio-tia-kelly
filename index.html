@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#000000">
+<title>Cardápio · Point da Tia Kelly Lanches</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#000;
+    --bg-2:#0b1020;
+    --line:rgba(255,255,255,.08);
+    --glass:rgba(255,255,255,.045);
+    --text:#eef1f8;
+    --muted:#98a1ba;
+    --dim:#5f6884;
+    --copper:#f0b98d;
+    --copper-2:#d4895c;
+    --copper-3:#ffe2c7;
+    --blue:#3a5bff;
+    --navy:#14214a;
+    --green:#22c55e;
+    --radius:24px;
+    --ease:cubic-bezier(.2,1,.3,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Manrope',system-ui,sans-serif;
+    background:var(--bg);color:var(--text);
+    min-height:100vh;overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--copper);color:var(--bg)}
+  img{display:block;max-width:100%}
+  button,input{font:inherit;color:inherit}
+
+  .copper{
+    background:linear-gradient(180deg,var(--copper-3) 0%,var(--copper) 45%,var(--copper-2) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+
+  /* ---------- FUNDO: AURORA + GRADE ---------- */
+  .fx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  /* mini pastéis caindo */
+  .drop{
+    position:absolute;top:-80px;left:var(--x);width:var(--w);opacity:var(--o);
+    animation:cai var(--t) linear var(--d) infinite;will-change:transform;
+  }
+  .drop img{width:100%;filter:drop-shadow(0 6px 10px rgba(240,140,60,.25));
+    animation:gira var(--g) linear infinite var(--dir)}
+  @keyframes cai{
+    0%{transform:translate3d(0,0,0)}
+    25%{transform:translate3d(var(--sway),27vh,0)}
+    50%{transform:translate3d(0,55vh,0)}
+    75%{transform:translate3d(calc(var(--sway) * -1),82vh,0)}
+    100%{transform:translate3d(0,calc(100vh + 120px),0)}
+  }
+  @keyframes gira{to{rotate:360deg}}
+  .grain{
+    position:absolute;inset:-50%;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .wrap{position:relative;z-index:1}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:6px 20px 8px;
+  }
+  .logo-stage{position:relative;margin:0;width:min(185px,46vw);animation:rise 1.1s .1s var(--ease) both}
+  .logo-stage::before{ /* anel de luz girando atrás da logo */
+    content:"";position:absolute;inset:8% 12%;border-radius:50%;z-index:-1;
+    background:conic-gradient(from 0deg,transparent,rgba(240,185,141,.55),transparent 30%,rgba(58,91,255,.55),transparent 65%,rgba(240,185,141,.4),transparent);
+    filter:blur(48px);
+  }
+  .logo-stage img{width:100%;filter:drop-shadow(0 18px 26px rgba(240,140,60,.18));transform-origin:50% 100%;cursor:pointer}
+  .logo-stage img.mexe{animation:balanca .9s ease-in-out}
+  @keyframes balanca{
+    0%,100%{transform:translateY(0) rotate(-3deg)}
+    25%{transform:translateY(-8px) rotate(1deg) scale(1.02)}
+    50%{transform:translateY(0) rotate(3deg)}
+    75%{transform:translateY(-6px) rotate(-1deg) scale(1.02)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes float{50%{transform:translateY(-12px)}}
+  @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+  /* ---------- BARRA FIXA: CATEGORIAS + BUSCA ---------- */
+  .navbar{position:sticky;top:8px;z-index:30;padding:0 14px}
+  .nav-inner{
+    max-width:1180px;margin:0 auto;
+    display:flex;align-items:center;gap:10px;
+    padding:6px;border-radius:18px;
+    background:rgba(8,8,10,.82);
+    border:1px solid var(--line);
+    backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+    box-shadow:0 20px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .mini-logo{
+    flex:none;width:0;opacity:0;overflow:hidden;
+    transition:width .45s var(--ease),opacity .3s,margin .45s var(--ease);
+  }
+  .mini-logo img{height:42px;width:auto;max-width:none}
+  .navbar.stuck .mini-logo{width:54px;opacity:1;margin:0 4px 0 6px}
+  .tabs{
+    position:relative;flex:1;min-width:0;
+    display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;
+    padding:2px;
+  }
+  .tabs::-webkit-scrollbar{display:none}
+  .ink{
+    position:absolute;top:2px;bottom:2px;left:0;width:0;border-radius:13px;z-index:0;
+    background:linear-gradient(180deg,var(--copper-3),var(--copper) 50%,var(--copper-2));
+    box-shadow:0 6px 20px rgba(240,185,141,.35);
+    transition:transform .5s var(--ease),width .5s var(--ease);
+  }
+  .tab{
+    position:relative;z-index:1;flex:none;border:0;background:none;cursor:pointer;
+    font:600 13.5px 'Manrope';color:var(--muted);white-space:nowrap;
+    padding:9px 14px;border-radius:13px;transition:color .3s;
+    display:flex;align-items:center;gap:8px;
+  }
+  .tab:hover{color:var(--text)}
+  .tab.active{color:#1a0f06;font-weight:800}
+  .tab em{
+    font-style:normal;font:700 10px 'Unbounded';
+    padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.08);
+  }
+  .tab.active em{background:rgba(26,15,6,.14)}
+  .search{position:relative;flex:none;width:180px}
+  .search input{
+    width:100%;padding:8px 12px 8px 34px;border-radius:12px;
+    border:1px solid var(--line);background:rgba(255,255,255,.04);
+    font-size:13px;font-weight:500;outline:none;transition:.25s;
+  }
+  .search input::placeholder{color:var(--dim)}
+  .search input:focus{border-color:rgba(240,185,141,.55);background:rgba(255,255,255,.07);box-shadow:0 0 0 4px rgba(240,185,141,.1)}
+  .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--dim);pointer-events:none}
+
+  /* ---------- SEÇÕES ---------- */
+  main{max-width:1180px;margin:0 auto;padding:0 20px}
+  section{padding-top:44px;scroll-margin-top:96px}
+  section:first-child{padding-top:22px}
+  section.hide{display:none}
+  .sec-head{
+    display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:6px 20px;
+    margin-bottom:26px;padding-bottom:18px;position:relative;
+  }
+  .sec-head::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+    background:linear-gradient(90deg,rgba(240,185,141,.6),rgba(255,255,255,.08) 40%,transparent);
+  }
+  .sec-num{
+    font:800 54px/0.9 'Unbounded';color:transparent;
+    -webkit-text-stroke:1px rgba(240,185,141,.45);
+  }
+  .sec-title h2{font:700 clamp(22px,3.4vw,34px)/1.1 'Unbounded';letter-spacing:-.01em}
+  .sec-title p{color:var(--muted);font-size:14px;margin-top:6px}
+  .sec-count{font:600 11px 'Unbounded';letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:20px}
+
+  /* ---------- CARD ---------- */
+  .card{
+    --mx:50%;--my:50%;
+    position:relative;display:flex;flex-direction:column;
+    border-radius:var(--radius);overflow:hidden;isolation:isolate;
+    /* vidro fosco: dá para ver os pastéis caindo atrás, desfocados */
+    background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.025) 40%,rgba(10,10,14,.35));
+    -webkit-backdrop-filter:blur(14px) saturate(1.4);
+            backdrop-filter:blur(14px) saturate(1.4);
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow:0 20px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12);
+    transition:transform .5s var(--ease),box-shadow .5s,border-color .5s,opacity .8s var(--ease),translate .8s var(--ease);
+    opacity:0;translate:0 30px;
+  }
+  .card.show{opacity:1;translate:0 0}
+  .card.hide{display:none}
+  .card::before{ /* luz que segue o mouse */
+    content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+    background:radial-gradient(420px circle at var(--mx) var(--my),rgba(240,185,141,.13),transparent 45%);
+    opacity:0;transition:opacity .4s;
+  }
+  .card::after{ /* borda que acende perto do mouse */
+    content:"";position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;padding:1px;
+    background:radial-gradient(260px circle at var(--mx) var(--my),rgba(255,214,176,.9),transparent 50%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+            mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;
+    opacity:0;transition:opacity .4s;
+  }
+  .card:hover{box-shadow:0 30px 60px rgba(0,0,0,.5),0 0 0 1px rgba(240,185,141,.12)}
+  .card:hover::before,.card:hover::after{opacity:1}
+
+  .media{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--bg-2)}
+  .media img{width:100%;height:100%;object-fit:cover;transition:transform .9s var(--ease),filter .6s}
+  .card:hover .media img{transform:scale(1.08)}
+  .media::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(0,0,0,.45) 100%);
+  }
+  /* bebidas sem foto: orbe com o emoji */
+  .media.orb{display:grid;place-items:center;
+    background:
+      radial-gradient(circle at 50% 55%,rgba(240,185,141,.25),transparent 55%),
+      radial-gradient(circle at 30% 20%,rgba(58,91,255,.35),transparent 60%),
+      linear-gradient(160deg,rgba(18,26,58,.45),rgba(10,15,34,.25));
+  }
+  .media.orb::before{
+    content:"";position:absolute;width:62%;aspect-ratio:1;border-radius:50%;
+    border:1px solid rgba(240,185,141,.25);
+    box-shadow:0 0 0 18px rgba(240,185,141,.04),0 0 0 38px rgba(240,185,141,.025);
+    animation:pulseRing 4s ease-in-out infinite;
+  }
+  @keyframes pulseRing{50%{transform:scale(1.06);opacity:.7}}
+  .media.orb .big{position:relative;z-index:1;font-size:64px;filter:drop-shadow(0 14px 18px rgba(0,0,0,.5));transition:transform .6s var(--ease)}
+  .card:hover .media.orb .big{transform:scale(1.15) rotate(-6deg)}
+
+  .badge{
+    position:absolute;z-index:1;top:12px;left:12px;
+    display:inline-flex;align-items:center;gap:6px;
+    font:700 10px 'Unbounded';letter-spacing:.08em;text-transform:uppercase;
+    padding:8px 11px;border-radius:999px;backdrop-filter:blur(10px);
+  }
+  .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+  .badge.hot{color:#ffcf9e;background:rgba(212,137,92,.25);border:1px solid rgba(240,185,141,.45)}
+  .badge.new{color:#86efac;background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.45)}
+  .badge.chef{color:#1a0f06;background:linear-gradient(180deg,var(--copper-3),var(--copper-2));border:1px solid rgba(255,255,255,.3)}
+  .badge.chef::before{background:#1a0f06;box-shadow:none}
+
+  .body{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;flex:1;padding:18px 20px 20px;margin-top:-28px}
+  .body h3{font:700 18px/1.25 'Manrope';letter-spacing:-.01em}
+  .body p{color:var(--muted);font-size:13.5px;line-height:1.55;flex:1}
+  .price-row{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:10px;padding-top:14px;border-top:1px dashed rgba(255,255,255,.1)}
+  .price{display:flex;align-items:baseline;gap:4px;font:700 24px 'Unbounded';letter-spacing:-.02em}
+  .price small{font-size:12px;font-weight:600}
+  .old{display:block;font-size:12px;color:var(--dim);text-decoration:line-through;font-weight:600;margin-bottom:2px}
+  .save{
+    font:700 10px 'Unbounded';letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;
+    color:#86efac;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);
+    padding:6px 9px;border-radius:999px;
+  }
+
+  .badge.promo{color:#fff;background:linear-gradient(180deg,#ef4444,#b91c1c);border:1px solid rgba(255,255,255,.25)}
+  .badge.promo::before{background:#fff;box-shadow:0 0 8px #fff}
+
+  /* faixa de aviso/promoção no topo (ligada pelo painel) */
+  .aviso{
+    position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:10px;
+    padding:9px 16px;text-align:center;font:700 13px/1.35 'Manrope';color:#1a0f06;
+    background:linear-gradient(90deg,var(--copper-2),var(--copper-3),var(--copper),var(--copper-2));
+    background-size:300% 100%;animation:brilhaFaixa 8s linear infinite;
+  }
+  .aviso[hidden]{display:none}
+  .aviso i{flex:none;width:7px;height:7px;border-radius:50%;background:#1a0f06;animation:pisca 1.2s ease-in-out infinite}
+  @keyframes brilhaFaixa{to{background-position:300% 0}}
+  @keyframes pisca{50%{opacity:.25}}
+
+  /* especiais da tia: moldura cobre */
+  .special{border-color:rgba(240,185,141,.32);
+    background:linear-gradient(160deg,rgba(240,185,141,.14),rgba(240,185,141,.03) 45%,rgba(10,10,14,.35))}
+
+  .empty{display:none;text-align:center;padding:80px 20px;color:var(--muted)}
+  .empty b{display:block;font:700 20px 'Unbounded';color:var(--text);margin-bottom:8px}
+  .empty.on{display:block}
+
+  /* ---------- RODAPÉ ---------- */
+  footer{position:relative;z-index:1;margin-top:110px;border-top:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(0,0,0,0),rgba(12,12,14,.95))}
+  .foot-inner{max-width:1180px;margin:0 auto;padding:50px 20px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+  .foot-inner img{width:180px;opacity:.95}
+  .foot-inner p{color:var(--muted);font-size:14px}
+  .creditos{color:var(--dim);font-size:11px;max-width:560px;line-height:1.5}
+
+  /* botão voltar ao topo */
+  .up{
+    position:fixed;right:18px;bottom:18px;z-index:40;width:50px;height:50px;border-radius:16px;
+    display:grid;place-items:center;cursor:pointer;border:1px solid var(--line);
+    background:rgba(10,14,28,.75);backdrop-filter:blur(14px);color:var(--copper);
+    box-shadow:0 14px 30px rgba(0,0,0,.4);
+    opacity:0;translate:0 20px;pointer-events:none;transition:.4s var(--ease);
+  }
+  .up.on{opacity:1;translate:0 0;pointer-events:auto}
+  .up:hover{border-color:rgba(240,185,141,.5)}
+
+  /* ---------- COMPACTO: muitos sabores visíveis de uma vez ---------- */
+  section{padding-top:18px}
+  section:first-child{padding-top:10px}
+  .sec-head{margin-bottom:10px;padding-bottom:7px;gap:4px 14px}
+  .sec-num{font-size:30px}
+  .sec-title h2{font-size:clamp(18px,2.2vw,22px)}
+  .sec-title p{font-size:12.5px;margin-top:3px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:14px}
+  .card{border-radius:18px;box-shadow:0 12px 26px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.12)}
+  .media{aspect-ratio:16/11}
+  .media.orb .big{font-size:44px}
+  .media.orb::before{box-shadow:0 0 0 12px rgba(240,185,141,.04),0 0 0 24px rgba(240,185,141,.025)}
+  .badge{font-size:8px;padding:5px 8px;top:8px;left:8px;gap:5px}
+  .badge::before{width:5px;height:5px}
+  .body{padding:10px 12px 12px;margin-top:-16px;gap:4px}
+  .body h3{font-size:14.5px}
+  .body p{font-size:12px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .price-row{margin-top:6px;padding-top:8px;align-items:center;flex-wrap:wrap;gap:6px}
+  .price{font-size:17px}
+  .price small{font-size:10px}
+  .old{font-size:11px;margin:0}
+  .save{font-size:8px;padding:4px 7px}
+
+  /* ---------- CELULAR ---------- */
+  @media (max-width:820px){
+    .mini-logo{display:none}
+    .nav-inner{flex-wrap:wrap;gap:4px}
+    .search{order:-1;width:100%}
+    .tabs{flex-basis:100%}
+  }
+  @media (max-width:560px){
+    .hero{padding:4px 14px 6px}
+    .logo-stage{width:min(140px,40vw)}
+    main{padding:0 14px}
+    section{padding-top:16px;scroll-margin-top:120px}
+    section:first-child{padding-top:8px}
+    .sec-head{grid-template-columns:auto 1fr}
+    .sec-num{font-size:26px}
+    .sec-count{display:none}
+    /* lista: foto pequena à esquerda, texto e preço à direita */
+    .grid{grid-template-columns:1fr;gap:8px}
+    .card{flex-direction:row;align-items:stretch;border-radius:16px;
+      -webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3)}
+    .media{flex:none;width:92px;aspect-ratio:auto;min-height:92px}
+    .media::after{display:none}
+    .media.orb .big{font-size:36px}
+    .media.orb::before{width:58%;box-shadow:none}
+    .badge{font-size:7px;padding:4px 6px;top:5px;left:5px;gap:4px}
+    .badge::before{display:none}
+    .body{margin-top:0;padding:9px 12px;gap:2px;min-width:0}
+    .body h3{font-size:14.5px}
+    .body p{font-size:12px;-webkit-line-clamp:2;line-clamp:2}
+    .price-row{margin-top:4px;padding-top:0;border-top:0}
+    .price{font-size:16px}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .card{opacity:1;translate:0 0}
+  }
+</style>
+</head>
+<body>
+
+<div class="fx" aria-hidden="true">
+  <div class="grain"></div>
+</div>
+
+<div class="wrap">
+  <div class="aviso" id="aviso" hidden><i></i><span></span></div>
+  <header class="hero" id="hero">
+    <div class="logo-stage"><img src="img/logo.png" alt="Point da Tia Kelly Lanches"></div>
+  </header>
+
+  <div class="navbar" id="navbar">
+    <div class="nav-inner">
+      <a class="mini-logo" href="#hero" aria-label="Voltar ao topo"><img src="img/logo.png" alt=""></a>
+      <nav class="tabs" id="tabs"><span class="ink" id="ink"></span></nav>
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Buscar sabor..." autocomplete="off" aria-label="Buscar sabor">
+      </label>
+    </div>
+  </div>
+
+  <main id="menu"></main>
+  <div class="empty" id="empty"><b>Nada por aqui</b>Nenhum sabor encontrado com esse nome.</div>
+
+  <footer>
+    <div class="foot-inner">
+      <img src="img/logo.png" alt="Point da Tia Kelly Lanches">
+      <p id="rodape-texto">Feito com carinho, servido quentinho.</p>
+      <small class="creditos" id="rodape-creditos">Fotos ilustrativas: Pexels (Juliano Couto, Natan Machado, Luri, Renata Moraes, Caio Mantovani, Moura Edmar) e Wikimedia Commons (Avelludo, CC BY-SA 4.0).</small>
+    </div>
+  </footer>
+</div>
+
+<button class="up" id="up" aria-label="Voltar ao topo">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+</button>
+
+<script>
+{
+/* ---------- CARDÁPIO RESERVA (aparece se dados/cardapio.json não carregar) ---------- */
+const RESERVA = [
+  { id:'salgados', nome:'Pastéis Salgados', sub:'Massa crocante, recheio generoso', itens:[
+    { n:'Carne', foto:'img/fotos/cesta.jpg', d:'Carne moída temperada com cebola e cheiro-verde.', p:8, tag:'hot' },
+    { n:'Queijo', foto:'img/fotos/close.jpg', d:'Muçarela derretendo de verdade.', p:8 },
+    { n:'Frango com Catupiry', foto:'img/fotos/prato.jpg', d:'Frango desfiado bem temperado e Catupiry cremoso.', p:9.5, tag:'hot' },
+    { n:'Pizza', foto:'img/fotos/tabua.jpg', d:'Muçarela, presunto, tomate e orégano.', p:9 },
+    { n:'Calabresa com Queijo', foto:'img/fotos/fileira.jpg', d:'Calabresa acebolada com muçarela.', p:9.5 },
+    { n:'Palmito', foto:'img/fotos/tabua3.jpg', d:'Palmito refogado com molho de tomate e azeitona.', p:10 },
+    { n:'Bauru', foto:'img/fotos/tabua2.jpg', d:'Presunto, muçarela, tomate e orégano.', p:9.5 },
+    { n:'Camarão', foto:'img/fotos/fritos.jpg', d:'Camarão ao molho com Catupiry.', p:14, tag:'new' },
+  ]},
+  { id:'especiais', nome:'Especiais da Tia', sub:'Os campeões da casa', special:true, itens:[
+    { n:'Pastel da Tia Kelly', foto:'img/fotos/saquinho.jpg', d:'Carne, queijo, ovo, bacon e milho. O mais pedido!', p:15, tag:'chef' },
+    { n:'Brasileirão', foto:'img/fotos/aberto.jpg', d:'Frango, Catupiry, milho, bacon e batata palha.', p:14, tag:'chef' },
+    { n:'Costela com Cheddar', foto:'img/fotos/close.jpg', d:'Costela desfiada no bafo com cheddar cremoso.', p:16, tag:'new' },
+    { n:'Carne Seca com Abóbora', foto:'img/fotos/tabua.jpg', d:'Carne seca acebolada com purê de abóbora e queijo.', p:16 },
+  ]},
+  { id:'doces', nome:'Pastéis Doces', sub:'Pra fechar com chave de ouro', itens:[
+    { n:'Chocolate', foto:'img/fotos/tabua2.jpg', d:'Chocolate ao leite cremoso.', p:9 },
+    { n:'Romeu e Julieta', foto:'img/fotos/tabua3.jpg', d:'Goiabada com queijo minas.', p:9 },
+    { n:'Banana com Canela', foto:'img/fotos/prato.jpg', d:'Banana, açúcar e canela. Clássico de feira.', p:8 },
+    { n:'Nutella com Morango', foto:'img/fotos/saquinho.jpg', d:'Nutella e morangos frescos.', p:14, tag:'hot' },
+  ]},
+  { id:'bebidas', nome:'Bebidas', sub:'Geladinhas', itens:[
+    { n:'Caldo de Cana 300ml', d:'Moído na hora. Puro ou com limão.', p:7, e:'🥤', tag:'hot' },
+    { n:'Caldo de Cana 500ml', d:'Moído na hora. Puro ou com limão.', p:10, e:'🧃' },
+    { n:'Refrigerante Lata', d:'Coca, Guaraná, Fanta ou Sprite.', p:6, e:'🥫' },
+    { n:'Suco Natural', d:'Laranja, maracujá ou abacaxi com hortelã.', p:8, e:'🍊' },
+  ]},
+  { id:'combos', nome:'Combos', sub:'Mais pastel, menos gasto', itens:[
+    { n:'Combo Feira', foto:'img/fotos/cesta.jpg', d:'1 pastel salgado (carne ou queijo) + caldo de cana 300ml.', p:13, old:15, tag:'hot' },
+    { n:'Combo Família', foto:'img/fotos/fileira.jpg', d:'4 pastéis salgados à escolha + 2 refrigerantes lata.', p:42, old:50 },
+    { n:'Combo Doce Final', foto:'img/fotos/tabua.jpg', d:'1 salgado + 1 doce + suco natural.', p:23, old:26, tag:'new' },
+  ]},
+];
+
+/* ---------- MINI PASTÉIS CAINDO NO FUNDO ---------- */
+const fx = document.querySelector('.fx');
+const rnd = (a,b)=>a+Math.random()*(b-a);
+for(let k=0, qtd = innerWidth < 600 ? 14 : 24; k<qtd; k++){
+  const t = rnd(10,20);
+  const d = document.createElement('div');
+  d.className = 'drop';
+  d.style.cssText = `--x:${rnd(-3,97)}%;--w:${rnd(24,58).toFixed(0)}px;--o:${rnd(.22,.6).toFixed(2)};--t:${t.toFixed(1)}s;--d:-${rnd(0,t).toFixed(1)}s;--g:${rnd(6,14).toFixed(1)}s;--dir:${Math.random()<.5?'normal':'reverse'};--sway:${rnd(-40,40).toFixed(0)}px`;
+  d.innerHTML = '<img src="img/pastel.png" alt="">';
+  fx.appendChild(d);
+}
+
+/* ---------- AJUDANTES ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = v => Number(v).toFixed(2).replace('.', ',');
+const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const tagTxt = { hot:'Mais pedido', new:'Novidade', chef:'Especial', promo:'Promoção' };
+const tabs = document.getElementById('tabs');
+const ink = document.getElementById('ink');
+const menu = document.getElementById('menu');
+const navbar = document.getElementById('navbar');
+const up = document.getElementById('up');
+
+/* ---------- LÊ O CARDÁPIO (dados/cardapio.json, editado pelo painel) ---------- */
+async function carregar(){
+  const r = await fetch('dados/cardapio.json?v=' + Date.now(), { cache:'no-store' });
+  if(!r.ok) throw new Error('cardapio.json ' + r.status);
+  const dados = await r.json();
+  const dia = hoje();
+  const menu = (dados.categorias||[]).filter(c=>c.ativo!==false).map(c=>({
+    id:c.id, nome:c.nome, sub:c.subtitulo, special:c.destaque,
+    itens:(c.produtos||[]).filter(p=>p.ativo!==false).map(p=>{
+      const preco = Number(p.preco), promo = p.preco_promo==null ? null : Number(p.preco_promo);
+      const emPromo = promo!=null && promo < preco && (!p.promo_ate || p.promo_ate >= dia);
+      return { n:p.nome, d:p.descricao, foto:p.foto, e:p.emoji,
+        p: emPromo ? promo : preco, old: emPromo ? preco : null,
+        tag: p.selo || (emPromo ? 'promo' : null) };
+    }),
+  })).filter(s=>s.itens.length);
+  return { menu, cfg: dados.config || null };
+}
+
+/* ---------- MONTA A PÁGINA ---------- */
+function montar(MENU, cfg){
+  if(cfg){
+    document.getElementById('rodape-texto').textContent = cfg.rodape_texto || '';
+    document.getElementById('rodape-creditos').textContent = cfg.rodape_creditos || '';
+    const aviso = document.getElementById('aviso');
+    if(cfg.aviso_ativo && cfg.aviso_texto){ aviso.querySelector('span').textContent = cfg.aviso_texto; aviso.hidden = false; }
+  }
+
+  tabs.querySelectorAll('.tab').forEach(t=>t.remove());
+  menu.innerHTML = '';
+  MENU.forEach((sec,si)=>{
+    tabs.insertAdjacentHTML('beforeend',
+      `<button class="tab${si?'':' active'}" data-go="${esc(sec.id)}">${esc(sec.nome)}<em>${sec.itens.length}</em></button>`);
+    const cards = sec.itens.map(it=>{
+      const media = it.foto
+        ? `<div class="media"><img src="${esc(it.foto)}" alt="${esc(it.n)}" loading="lazy"></div>`
+        : `<div class="media orb"><span class="big">${esc(it.e || '🥟')}</span></div>`;
+      const save = it.old ? `<span class="save">Economize R$ ${money(it.old-it.p)}</span>` : '';
+      return `
+      <article class="card${sec.special?' special':''}" data-name="${esc((it.n+' '+(it.d||'')).toLowerCase())}">
+        ${it.tag && tagTxt[it.tag] ? `<span class="badge ${it.tag}">${tagTxt[it.tag]}</span>` : ''}
+        ${media}
+        <div class="body">
+          <h3>${esc(it.n)}</h3>
+          <p>${esc(it.d)}</p>
+          <div class="price-row">
+            <div>
+              ${it.old?`<span class="old">R$ ${money(it.old)}</span>`:''}
+              <span class="price copper"><small>R$</small>${money(it.p)}</span>
+            </div>
+            ${save}
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+    menu.insertAdjacentHTML('beforeend', `
+      <section id="${esc(sec.id)}">
+        <div class="sec-head">
+          <span class="sec-num">${String(si+1).padStart(2,'0')}</span>
+          <div class="sec-title"><h2>${esc(sec.nome)}</h2>${sec.sub?`<p>${esc(sec.sub)}</p>`:''}</div>
+          <span class="sec-count">${sec.itens.length} ${sec.itens.length===1?'item':'itens'}</span>
+        </div>
+        <div class="grid">${cards}</div>
+      </section>`);
+  });
+
+  document.querySelectorAll('.card').forEach(c=>cardObs.observe(c));
+  document.querySelectorAll('section').forEach(s=>secObs.observe(s));
+  moveInk(tabs.querySelector('.tab.active'));
+}
+
+/* ---------- ENTRADA DOS CARDS ---------- */
+const cardObs = new IntersectionObserver(es=>es.forEach(e=>{
+  if(!e.isIntersecting) return;
+  const i = [...e.target.parentNode.children].indexOf(e.target);
+  setTimeout(()=>e.target.classList.add('show'), (i%4)*90);
+  cardObs.unobserve(e.target);
+}),{threshold:.1});
+
+/* ---------- LUZ + INCLINAÇÃO 3D NOS CARDS (só com mouse) ---------- */
+if (matchMedia('(hover:hover) and (pointer:fine)').matches){
+  menu.addEventListener('pointermove', e=>{
+    const c = e.target.closest('.card'); if(!c) return;
+    const r = c.getBoundingClientRect();
+    const x = (e.clientX-r.left)/r.width, y = (e.clientY-r.top)/r.height;
+    c.style.setProperty('--mx', x*100+'%');
+    c.style.setProperty('--my', y*100+'%');
+    c.style.transform = `perspective(900px) rotateX(${(.5-y)*6}deg) rotateY(${(x-.5)*8}deg) translateY(-6px)`;
+  });
+  menu.addEventListener('pointerout', e=>{
+    const c = e.target.closest('.card');
+    if(c && !c.contains(e.relatedTarget)) c.style.transform='';
+  });
+}
+
+/* ---------- CATEGORIAS: rolar + indicador deslizante ---------- */
+function moveInk(btn){
+  if(!btn) return;
+  ink.style.width = btn.offsetWidth+'px';
+  ink.style.transform = `translateX(${btn.offsetLeft-2}px)`;
+}
+function setActive(id){
+  let btn;
+  tabs.querySelectorAll('.tab').forEach(t=>{
+    const on = t.dataset.go===id; t.classList.toggle('active',on); if(on) btn=t;
+  });
+  moveInk(btn);
+  if(btn) tabs.scrollTo({left:btn.offsetLeft-tabs.clientWidth/2+btn.offsetWidth/2,behavior:'smooth'});
+}
+tabs.addEventListener('click', e=>{
+  const b = e.target.closest('.tab'); if(!b) return;
+  setActive(b.dataset.go);
+  document.getElementById(b.dataset.go).scrollIntoView({behavior:'smooth'});
+});
+const secObs = new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting) setActive(e.target.id);
+}),{rootMargin:'-40% 0px -55% 0px'});
+addEventListener('resize', ()=>moveInk(tabs.querySelector('.tab.active')));
+document.fonts.ready.then(()=>moveInk(tabs.querySelector('.tab.active')));
+
+/* ---------- BARRA FIXA mostra a mini logo depois do topo ---------- */
+const heroObs = new IntersectionObserver(([e])=>{
+  navbar.classList.toggle('stuck', !e.isIntersecting);
+  up.classList.toggle('on', !e.isIntersecting);
+  setTimeout(()=>moveInk(tabs.querySelector('.tab.active')),460);
+},{threshold:.05});
+heroObs.observe(document.getElementById('hero'));
+up.addEventListener('click', ()=>scrollTo({top:0,behavior:'smooth'}));
+
+/* ---------- BUSCA ---------- */
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+document.getElementById('q').addEventListener('input', e=>{
+  const q = norm(e.target.value.trim());
+  let any = false;
+  document.querySelectorAll('section').forEach(sec=>{
+    let n = 0;
+    sec.querySelectorAll('.card').forEach(c=>{
+      const ok = !q || norm(c.dataset.name).includes(q);
+      c.classList.toggle('hide',!ok);
+      if(ok){ n++; c.classList.add('show'); }
+    });
+    sec.classList.toggle('hide', n===0);
+    if(n) any = true;
+  });
+  document.getElementById('empty').classList.toggle('on', !any);
+  if(q && !navbar.classList.contains('stuck')) menu.scrollIntoView({behavior:'smooth',block:'start'});
+});
+
+/* ---------- TOCOU NA TIA: um balancinho e para ---------- */
+const logo = document.querySelector('.logo-stage img');
+logo.addEventListener('click', ()=>{ logo.classList.remove('mexe'); void logo.offsetWidth; logo.classList.add('mexe'); });
+logo.addEventListener('animationend', ()=>logo.classList.remove('mexe'));
+
+/* ---------- INÍCIO ---------- */
+carregar()
+  .then(r => r && r.menu.length ? montar(r.menu, r.cfg) : montar(RESERVA, r && r.cfg))
+  .catch(err => { console.warn('Não consegui ler dados/cardapio.json, usando cardápio reserva:', err); montar(RESERVA, null); });
+}
+</script>
+</body>
+</html>
