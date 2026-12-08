@@ -26,14 +26,13 @@ window.Promo = (() => {
   const TIPOS_QTD = ["leveXpagueY", "segundaUnidade"];
   const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
   const n = (v) => Number(v) || 0;
-  const r2 = (v) => Math.round(v * 100) / 100;
+  const r2 = (v) => Math.round(Number((v * 100).toFixed(6))) / 100;
   const brl = (v) => n(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const hm = (s) => {
     if (!s) return null;
     const [h, m] = String(s).split(":").map(Number);
     return isNaN(h) ? null : h * 60 + (m || 0);
   };
-  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
   // Horário de Brasília (UTC-3, sem horário de verão), qualquer que seja o fuso do aparelho.
   // br(agora) devolve uma data cujos campos getUTC* são a hora de Brasília.
@@ -41,6 +40,8 @@ window.Promo = (() => {
   const br = (agora) => new Date(agora.getTime() - OFF);
   const ymdBR = (b) => b.toISOString().slice(0, 10);
   const minBR = (b) => b.getUTCHours() * 60 + b.getUTCMinutes();
+  // "AAAA-MM-DD" do dia em Brasília (não do fuso do aparelho)
+  const ymd = (d = new Date()) => ymdBR(br(d));
   // Janela de horário normalizada (início = fim conta como o dia todo)
   function janela(pr) {
     let ini = hm(pr.horaInicio), fim = hm(pr.horaFim);
@@ -73,10 +74,26 @@ window.Promo = (() => {
   function status(pr, agora = new Date()) {
     if (pr.ativa === false) return "pausada";
     if (estaAtiva(pr, agora)) return "ativa";
-    const hoje = ymdBR(br(agora));
+    const b = br(agora), hoje = ymdBR(b);
     if (pr.fim && hoje > pr.fim) return "encerrada";
+    // último dia e o horário de hoje já passou
+    const { fim, vira } = janela(pr);
+    if (pr.fim && hoje === pr.fim && fim != null && !vira && minBR(b) >= fim) return "encerrada";
+    if (!temDiaValido(pr, hoje)) return "encerrada";
     if (pr.inicio && hoje < pr.inicio) return "agendada";
     return "foraHorario";
+  }
+
+  // Existe algum dia, de hoje até o fim, que cai num dos dias da semana escolhidos?
+  function temDiaValido(pr, hoje) {
+    if (!pr.fim || !pr.dias || !pr.dias.length || pr.dias.length >= 7) return true;
+    let d = new Date((pr.inicio && pr.inicio > hoje ? pr.inicio : hoje) + "T12:00:00Z");
+    for (let i = 0; i < 8; i++, d = new Date(d.getTime() + 864e5)) {
+      const s = d.toISOString().slice(0, 10);
+      if (s > pr.fim) return false;
+      if (pr.dias.includes(d.getUTCDay())) return true;
+    }
+    return true;
   }
 
   // Quando acaba a janela atual (Date) — ou null se não tem fim
@@ -92,6 +109,8 @@ window.Promo = (() => {
     }
     // a última noite de uma janela que vira a noite termina na madrugada seguinte (já coberto acima)
     if (pr.fim && !vira) fins.push(new Date(pr.fim + "T23:59:59-03:00"));
+    // começa num horário e vai até o fim do dia
+    if (ini != null && fim == null && min >= ini) fins.push(meiaNoite(agora));
     if (pr.dias && pr.dias.length && fim == null) {
       const amanha = (b.getUTCDay() + 1) % 7;
       if (!pr.dias.includes(amanha)) { const d = new Date(b); d.setUTCHours(24, 0, 0, 0); fins.push(new Date(d.getTime() + OFF)); }
@@ -158,30 +177,33 @@ window.Promo = (() => {
       const u = precoUnit(pr, preco);
       if (u != null && u < unit - 0.001) { unit = u; promoUnit = pr; }
     }
-    const selos = ativas.map((pr) => selo(pr, preco)).filter(Boolean);
+    const ordem = promoUnit ? [promoUnit, ...ativas.filter((x) => x !== promoUnit)] : ativas;
+    const selos = ordem.map((pr) => selo(pr, preco)).filter(Boolean);
     return { preco: unit, cheio: preco, promoUnit, ativas, selos: [...new Set(selos)] };
   }
 
+  const pctSelo = (x) => { if (!(x > 0)) return ""; const k = x >= 100 ? 100 : Math.min(99, Math.round(x)); if (k < 1) return ""; return `-${k}%`; };
   function seloAuto(pr, preco) {
     const v = n(pr.valor);
-    if (pr.tipo === "percentual") return v > 0 ? `-${Math.round(v)}%` : "";
+    if (pr.tipo === "percentual") return pctSelo(v);
     if (pr.tipo === "valorOff") return v > 0 ? `-${brl(v)}` : "";
-    if (pr.tipo === "precoFixo") return preco > 0 && v < preco ? `-${Math.round((1 - v / preco) * 100)}%` : "";
+    if (pr.tipo === "precoFixo") return preco > 0 && v < preco ? pctSelo((1 - v / preco) * 100) : "";
     if (pr.tipo === "leveXpagueY") return n(pr.leve) > n(pr.pague) ? `Leve ${n(pr.leve)} pague ${n(pr.pague)}` : "";
     if (pr.tipo === "segundaUnidade") return v >= 100 ? "2ª unidade grátis" : v > 0 ? `2ª un. -${Math.round(v)}%` : "";
     return "";
   }
   const selo = (pr, preco) => (pr.selo && pr.selo.trim()) || seloAuto(pr, preco);
 
+  const pct = (v) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
   // Frase explicando a regra
   function descricao(pr) {
     const v = n(pr.valor);
     switch (pr.tipo) {
-      case "percentual": return `${v}% de desconto`;
+      case "percentual": return `${pct(v)}% de desconto`;
       case "valorOff": return `${brl(v)} de desconto por unidade`;
       case "precoFixo": return `Sai por ${brl(v)}`;
       case "leveXpagueY": return `Leve ${n(pr.leve)}, pague ${n(pr.pague)}`;
-      case "segundaUnidade": return v >= 100 ? "2ª unidade grátis" : `2ª unidade com ${v}% de desconto`;
+      case "segundaUnidade": return v >= 100 ? "2ª unidade grátis" : `2ª unidade com ${pct(v)}% de desconto`;
     }
     return "";
   }

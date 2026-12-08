@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#000000">
 <title>Cardápio · Point da Tia Kelly Lanches</title>
+<link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -233,8 +234,8 @@
 
   .body{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;flex:1;padding:18px 20px 20px;margin-top:-28px}
   .body h3{font:700 18px/1.25 'Manrope';letter-spacing:-.01em}
-  .body p{color:var(--muted);font-size:13.5px;line-height:1.55;flex:1}
-  .price-row{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:10px;padding-top:14px;border-top:1px dashed rgba(255,255,255,.1)}
+  .body p{color:var(--muted);font-size:13.5px;line-height:1.55}
+  .price-row{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:auto;padding-top:14px;border-top:1px dashed rgba(255,255,255,.1)}
   .price{display:flex;align-items:baseline;gap:4px;font:700 24px 'Unbounded';letter-spacing:-.02em}
   .price small{font-size:12px;font-weight:600}
   .old{display:block;font-size:12px;color:var(--dim);text-decoration:line-through;font-weight:600;margin-bottom:2px}
@@ -276,9 +277,13 @@
     background:linear-gradient(160deg,rgba(30,30,36,.96),rgba(12,12,16,.98));border:1px solid rgba(255,255,255,.12);
     box-shadow:0 30px 80px rgba(0,0,0,.6);transform:translateY(16px) scale(.97);transition:transform .3s var(--ease)}
   .detalhe.on .det-caixa{transform:none}
-  .det-media{aspect-ratio:4/3;width:100%}
+  .detalhe .det-media{aspect-ratio:4/3;width:100%}
+  .detalhe:not(.on){pointer-events:none}
   .det-media img{width:100%;height:100%;object-fit:cover}
-  .det-media .big{font-size:84px}
+  .detalhe .det-media .big{font-size:84px}
+  .det-corpo h3{overflow-wrap:anywhere}
+  .card.hide-search{display:none}
+  .tab.sem{display:none}
   .det-media::after{display:none}
   .det-corpo{padding:16px 20px 22px;display:grid;gap:6px}
   .det-corpo h3{font:800 24px/1.15 Manrope,sans-serif;letter-spacing:-.01em}
@@ -292,7 +297,7 @@
     border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.55);color:#fff;cursor:pointer}
 
   /* aviso de prévia (só aparece para quem está editando no painel) */
-  .prev-banner{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;align-items:center;
+  .prev-banner{position:relative;z-index:60;display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;align-items:center;
     padding:8px 14px;font:600 12.5px/1.4 Manrope,sans-serif;color:#dbe4ff;text-align:center;
     background:rgba(30,46,120,.92);border-bottom:1px solid rgba(120,150,255,.35)}
   .prev-banner b{font-family:Unbounded,sans-serif;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#fff}
@@ -312,7 +317,9 @@
   .foot-inner{max-width:1180px;margin:0 auto;padding:50px 20px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
   .foot-inner img{width:180px;opacity:.95}
   .foot-inner p{color:var(--muted);font-size:14px}
-  .creditos{color:var(--dim);font-size:11px;max-width:560px;line-height:1.5}
+  .creditos{color:var(--dim);font-size:11px;max-width:560px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+  .foot-inner p{white-space:pre-line;overflow-wrap:anywhere}
+  .aviso span{overflow-wrap:anywhere}
 
   /* botão voltar ao topo */
   .up{
@@ -340,9 +347,9 @@
   .badge{font-size:8px;padding:5px 8px;top:8px;left:8px;gap:5px}
   .badge::before{width:5px;height:5px}
   .body{padding:10px 12px 12px;margin-top:-16px;gap:4px}
-  .body h3{font-size:17px;font-weight:800;line-height:1.2}
-  .body p{font-size:12px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .price-row{margin-top:6px;padding-top:8px;align-items:center;flex-wrap:wrap;gap:6px}
+  .body h3{font-size:17px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+  .body p{font-size:12px;line-height:1.45;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .price-row{margin-top:auto;padding-top:8px;align-items:center;flex-wrap:wrap;gap:6px}
   .price{font-size:17px}
   .price small{font-size:10px}
   .old{font-size:11px;margin:0}
@@ -376,12 +383,12 @@
     .body{margin-top:-14px;padding:9px 10px 11px;gap:3px;min-width:0}
     .body h3{font-size:17px;line-height:1.2;font-weight:800}
     .body p{font-size:12px;line-height:1.4;-webkit-line-clamp:2;line-clamp:2}
-    .price-row{margin-top:4px;padding-top:7px;gap:4px}
+    .price-row{margin-top:auto;padding-top:7px;gap:4px}
     .price{font-size:17px}
     .save{display:none}
 
     /* categorias menores: cabem várias e dá pra ver que tem mais */
-    .tab{font-size:12.5px;padding:7px 11px;gap:6px}
+    .tab{font-size:12.5px;padding:7px 11px;gap:6px;max-width:100%;white-space:normal;text-align:left}
     .tab em{font-size:9px;padding:2px 6px}
     .tabs{flex-wrap:wrap;overflow:visible;row-gap:4px}
   }
@@ -445,10 +452,10 @@
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
 </button>
 
-<script src="data.js?v=20261208a"></script>
-<script src="js/comum/promo.js?v=20261208a"></script>
-<script src="js/comum/dados.js?v=20261208a"></script>
-<script src="js/comum/estatisticas.js?v=20261208b"></script>
+<script src="data.js?v=20261208d"></script>
+<script src="js/comum/promo.js?v=20261208d"></script>
+<script src="js/comum/dados.js?v=20261208d"></script>
+<script src="js/comum/estatisticas.js?v=20261208d"></script>
 <script>
 {
 /* ---------- MINI PASTÉIS CAINDO NO FUNDO ---------- */
@@ -537,8 +544,9 @@ function montar(D, fotos = {}){
   document.getElementById('rodape-texto').textContent = L.rodapeTexto || '';
   document.getElementById('rodape-creditos').textContent = L.rodapeCreditos || '';
   const aviso = document.getElementById('aviso');
-  aviso.hidden = !(L.aviso.ativo && L.aviso.texto);
-  aviso.querySelector('span').textContent = L.aviso.texto || '';
+  const textoAviso = (L.aviso.texto || '').trim();
+  aviso.hidden = !(L.aviso.ativo && textoAviso);
+  aviso.querySelector('span').textContent = textoAviso;
 
   const visiveis = D.produtos.filter(p => p.ativo !== false && D.categorias.includes(p.categoria));
   const secoes = [];
@@ -551,6 +559,8 @@ function montar(D, fotos = {}){
     if (itens.length) secoes.push({ id:'cat-'+i, nome:c, sub:info.sub, especial:!!info.destaque, itens });
   });
 
+  const reMontagem = menu.children.length > 0;
+  const abaAntes = tabs.querySelector('.tab.active')?.dataset.go;
   tabs.querySelectorAll('.tab').forEach(t=>t.remove());
   menu.innerHTML = '';
   secoes.forEach((sec,si)=>{
@@ -568,9 +578,11 @@ function montar(D, fotos = {}){
   });
   document.getElementById('empty').classList.toggle('on', !secoes.length);
 
-  document.querySelectorAll('.card').forEach(c=>cardObs.observe(c));
-  document.querySelectorAll('section').forEach(s=>secObs.observe(s));
-  moveInk(tabs.querySelector('.tab.active'));
+  // na troca de dados (versão mais nova chegou) não refaz a animação de entrada
+  document.querySelectorAll('.card').forEach(c=> reMontagem ? c.classList.add('show') : cardObs.observe(c));
+  document.querySelectorAll('#menu section').forEach(s=>secObs.observe(s));
+  if (abaAntes && document.getElementById(abaAntes)) setActive(abaAntes); else moveInk(tabs.querySelector('.tab.active'));
+  if (document.getElementById('q').value.trim()) filtrar();
 }
 
 /* ---------- ENTRADA DOS CARDS ---------- */
@@ -602,7 +614,7 @@ function moveInk(btn){
   if(!btn) return;
   ink.style.width = btn.offsetWidth+'px';
   ink.style.height = btn.offsetHeight+"px";
-  ink.style.transform = `translate(${btn.offsetLeft-2}px,${btn.offsetTop-2}px)`;
+  ink.style.transform = `translate(${btn.offsetLeft}px,${btn.offsetTop-2}px)`;
 }
 function setActive(id){
   let btn;
@@ -636,22 +648,32 @@ up.addEventListener('click', ()=>scrollTo({top:0,behavior:'smooth'}));
 /* ---------- BUSCA ---------- */
 let buscaT;
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-document.getElementById('q').addEventListener('input', e=>{
-  const q = norm(e.target.value.trim());
-  clearTimeout(buscaT);
-  if (q.length >= 2) buscaT = setTimeout(()=>contarUmaVez('s'+q, Estatisticas.chave.buscas(Estatisticas.mes())), 1500);
+function filtrar(){
+  const q = norm(document.getElementById('q').value.trim());
   let any = false;
-  document.querySelectorAll('section').forEach(sec=>{
+  document.querySelectorAll('#menu section').forEach(sec=>{
     let n = 0;
+    // durante a busca a seção Promoções some, para o sabor não aparecer duas vezes
+    const fora = q && sec.id === 'promocoes';
     sec.querySelectorAll('.card').forEach(c=>{
-      const ok = !q || norm(c.dataset.name).includes(q);
+      const ok = !fora && (!q || norm(c.dataset.name).includes(q));
       c.classList.toggle('hide',!ok);
-      if(ok){ n++; c.classList.add('show'); }
+      if(ok){ n++; if(q) c.classList.add('show'); }
     });
     sec.classList.toggle('hide', n===0);
+    const tab = tabs.querySelector(`.tab[data-go="${sec.id}"]`);
+    if (tab){ tab.classList.toggle('sem', n===0); tab.querySelector('em').textContent = q ? n : sec.querySelectorAll('.card').length; }
     if(n) any = true;
   });
   document.getElementById('empty').classList.toggle('on', !any);
+  const ativa = tabs.querySelector('.tab.active:not(.sem)') || tabs.querySelector('.tab:not(.sem)');
+  if (ativa) setActive(ativa.dataset.go); else moveInk(null);
+  return q;
+}
+document.getElementById('q').addEventListener('input', ()=>{
+  const q = filtrar();
+  clearTimeout(buscaT);
+  if (q.length >= 2) buscaT = setTimeout(()=>contarUmaVez('s'+q, Estatisticas.chave.buscas(Estatisticas.mes())), 1500);
   if(q && !navbar.classList.contains('stuck')) menu.scrollIntoView({behavior:'smooth',block:'start'});
 });
 
@@ -668,7 +690,7 @@ const prev = rascunho();
 const E = window.Estatisticas;
 let semContar = true;
 try { semContar = !!prev || !E || !!localStorage.getItem("tiakelly_nao_contar") || navigator.webdriver ||
-  location.protocol === "file:" || /^(localhost|127\.|\[::1\])/.test(location.hostname) || /bot|crawl|spider|preview/i.test(navigator.userAgent); } catch {}
+  location.protocol === "file:" || /^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])/.test(location.hostname) || /bot|crawl|spider|preview/i.test(navigator.userAgent); } catch {}
 const contados = new Set();
 function contarUmaVez(marca, k){
   if (semContar || contados.has(marca)) return;
@@ -685,7 +707,18 @@ if (!semContar){
   }
 }
 
+/* ---------- FOTO QUE NÃO CARREGA vira o emoji ---------- */
+document.addEventListener("error", e => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement)) return;
+  const m = img.closest(".media"); if (!m || m.classList.contains("orb")) return;
+  m.classList.add("orb");
+  m.innerHTML = '<span class="big">🥟</span>';
+}, true);
+
 /* ---------- DETALHE: tocar no sabor abre foto grande ---------- */
+let detT = null, detFocoAntes = null;
+const wrapEl = document.querySelector(".wrap");
 const det = document.getElementById("detalhe");
 function abrirDetalhe(id){
   const D = DADOS_ATUAIS; if (!D) return;
@@ -699,7 +732,10 @@ function abrirDetalhe(id){
   det.querySelector(".det-desc").textContent = p.descricao || "";
   det.querySelector(".det-selos").innerHTML = v.selos.map(s => `<span class="badge promo">${esc(s)}</span>`).join("");
   det.querySelector(".det-preco").innerHTML = (emPromo ? `<span class="old">R$ ${money(v.cheio)}</span>` : "") + `<span class="price copper"><small>R$</small>${money(v.preco)}</span>`;
+  clearTimeout(detT);
+  if (det.hidden) detFocoAntes = document.activeElement;
   det.hidden = false; requestAnimationFrame(() => det.classList.add("on"));
+  wrapEl.inert = true;
   document.documentElement.style.overflow = "hidden";
   det.querySelector(".det-fechar").focus({ preventScroll:true });
   contarUmaVez("p"+id, E && E.chave.produto(E.mes(), id));
@@ -707,12 +743,18 @@ function abrirDetalhe(id){
 function fecharDetalhe(){
   if (det.hidden) return;
   det.classList.remove("on"); document.documentElement.style.overflow = "";
-  setTimeout(() => { det.hidden = true; }, 250);
+  wrapEl.inert = false;
+  if (detFocoAntes && document.contains(detFocoAntes)) detFocoAntes.focus({ preventScroll:true });
+  clearTimeout(detT);
+  detT = setTimeout(() => { det.hidden = true; }, 250);
 }
 menu.addEventListener("click", e => { const c = e.target.closest(".card[data-id]"); if (c) abrirDetalhe(Number(c.dataset.id)); });
 menu.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".card[data-id]")) { e.preventDefault(); abrirDetalhe(Number(e.target.dataset.id)); } });
 det.addEventListener("click", e => { if (e.target === det || e.target.closest(".det-fechar")) fecharDetalhe(); });
-addEventListener("keydown", e => { if (e.key === "Escape") fecharDetalhe(); });
+addEventListener("keydown", e => {
+  if (e.key === "Escape") fecharDetalhe();
+  if (e.key === "Tab" && !det.hidden) { e.preventDefault(); det.querySelector(".det-fechar").focus(); }   // só tem um botão no detalhe
+});
 
 if (prev){
   const f = document.createElement("div");
@@ -725,6 +767,14 @@ if (prev){
   let atual = window.DADOS ? JSON.stringify(Cardapio.normalizar(JSON.parse(JSON.stringify(window.DADOS)))) : "";
   if (atual) montar(JSON.parse(atual));
   carregar().then(D => { if (D && JSON.stringify(D) !== atual){ atual = JSON.stringify(D); montar(D); } });
+  // promoções com horário: atualiza os preços a cada minuto (só se mudar algo)
+  let assinatura = "";
+  setInterval(() => {
+    if (!DADOS_ATUAIS || !det.hidden) return;
+    const s = DADOS_ATUAIS.produtos.map(p => Promo.vitrine(p, DADOS_ATUAIS.promocoes).preco).join();
+    if (assinatura && s !== assinatura) montar(DADOS_ATUAIS);
+    assinatura = s;
+  }, 60000);
 }
 }
 </script>

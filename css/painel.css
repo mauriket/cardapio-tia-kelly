@@ -863,3 +863,9 @@ html.com-login body > :not(.login) { visibility: hidden; }
 .e-aviso[hidden] { display: none; }
 .barras.densa { gap: 2px; }
 .barras.densa .b em { display: none; }
+
+/* correções dos testes */
+.toast { white-space: normal; max-width: calc(100vw - 32px); text-align: center; }
+@media (max-width: 760px) { .toast { bottom: 92px; } }
+.prev-faixa { overflow-wrap: anywhere; }
+.prev-rodape small, .prev-rodape p { white-space: pre-line; overflow-wrap: anywhere; }

@@ -248,6 +248,8 @@ window.Motion = (() => {
     if (!b) { pill.style.width = "0px"; return; }
     pill.style.width = b.offsetWidth + "px";
     pill.style.transform = `translateX(${b.offsetLeft}px)`;
+    const nav = $("nav");
+    if (nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
   }
   window.addEventListener("resize", moverPill);
   if ("ResizeObserver" in window) { const ro = new ResizeObserver(moverPill); $$("#nav button").forEach((b) => ro.observe(b)); }
@@ -271,11 +273,13 @@ window.Motion = (() => {
     if (trocou) window.scrollTo({ top: 0, behavior: "smooth" });
   }
   $("nav").addEventListener("click", (e) => { const b = e.target.closest("button[data-tab]"); if (b) abrirAba(b.dataset.tab); });
+  addEventListener("hashchange", () => { const t = location.hash.slice(1); if (dados && t !== abaAtual && TITULOS[t]) abrirAba(t); });
 
   document.addEventListener("click", (e) => {
     const go = e.target.closest("[data-go]");
     if (go) { e.preventDefault(); abrirAba(go.dataset.go); return; }
     const a = e.target.closest("[data-acao]");
+    if (a && a.dataset.acao === "tema") return aplicarTema(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
     if (!a || !dados) return;
     const acao = a.dataset.acao;
     if (acao === "novoProduto") abrirProduto(null);
@@ -387,10 +391,15 @@ window.Motion = (() => {
 
   // Cache: dias e meses que já passaram não mudam mais, então ficam guardados de vez
   let est = store.get(LS_EST, { v: {}, em: {} }), estCarregando = false, estErro = "", estEm = 0;
+  const fimDo = (s) => {   // fim (em ms) do dia "AAAAMMDD" ou do mês "AAAAMM" em Brasília
+    if (s.length === 8) return Date.parse(`${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}T00:00:00-03:00`) + 864e5;
+    const a = +s.slice(0, 4), m = +s.slice(4, 6);
+    return Date.parse(`${m === 12 ? a + 1 : a}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01T00:00:00-03:00`);
+  };
   const finalizado = (k) => {
     const m = k.match(/-(\d{8})$/) || k.match(/^[a-z]-(\d{6})(?:-|$)/);
     if (!m) return false;
-    return m[1].length === 8 ? m[1] < E.dia() : m[1] < E.mes();
+    return (est.em[k] || 0) > fimDo(m[1]) + 120e3;   // lido pelo menos 2 min depois de acabar
   };
   const val = (k) => est.v[k];
 
@@ -409,15 +418,15 @@ window.Motion = (() => {
   }
 
   // O serviço aceita ~30 leituras a cada 10 s: lê em lotes e mostra conforme chega
-  let estSeq = 0;
+  let estSeq = 0, janela = 0, usados = 0;   // janela de limite do serviço, compartilhada por todas as leituras
   async function carregarEst(forcar) {
     if (!E) return;
     const seq = ++estSeq;
     const { lista } = chavesEst();
     const faltam = lista.filter((k) => !(k in est.v) || (!finalizado(k) && (forcar || Date.now() - (est.em[k] || 0) > 3 * 60e3)));
-    if (!faltam.length) { estEm = Math.max(...lista.map((k) => est.em[k] || 0), 0); renderEst(); return; }
+    if (!faltam.length) { estCarregando = false; estEm = Math.max(...lista.map((k) => est.em[k] || 0), 0); renderEst(); renderKpis(); return; }
     estCarregando = true; estErro = ""; renderEst();
-    let janela = Date.now(), usados = 0;
+    if (Date.now() - janela > 10500) { janela = Date.now(); usados = 0; }
     try {
       for (let i = 0; i < faltam.length; i += 4) {
         if (seq !== estSeq) return;                         // trocou o período no meio: para esta leitura
@@ -673,10 +682,11 @@ window.Motion = (() => {
   }
   function abrirMenu(btn, p) {
     const m = $("menuMais");
-    const i = dados.produtos.indexOf(p);
+    const mesmos = dados.produtos.filter((x) => x.categoria === p.categoria), i = mesmos.indexOf(p);
+    const naOrdem = $("pOrdem").value === "cadastro";
     m.innerHTML = [
-      ["subir", "Subir no cardápio", "up", i <= 0],
-      ["descer", "Descer no cardápio", "down", i >= dados.produtos.length - 1],
+      ["subir", "Subir no cardápio", "up", !naOrdem || i <= 0],
+      ["descer", "Descer no cardápio", "down", !naOrdem || i >= mesmos.length - 1],
       ["ativo", p.ativo === false ? "Mostrar no cardápio" : "Ocultar do cardápio", p.ativo === false ? "eye" : "eyeOff"],
       ["promo", "Criar promoção", "percent"],
       ["duplicar", "Duplicar", "copy"],
@@ -756,13 +766,17 @@ window.Motion = (() => {
   }
 
   // ---------- Modais ----------
-  let modalAberto = null;
-  function abrirModal(id) { modalAberto = id; $("scrim").hidden = false; $(id).hidden = false; Motion.abrirModal($(id)); }
+  let modalAberto = null, focoAntes = null;
+  function abrirModal(id) {
+    if (!modalAberto) focoAntes = menuBtn || document.activeElement;
+    modalAberto = id; $("scrim").hidden = false; $(id).hidden = false; Motion.abrirModal($(id));
+  }
   function fecharModal() {
     if (!modalAberto) return;
     const el = $(modalAberto);
     modalAberto = null;
     $("mFoto").value = "";
+    if (focoAntes && document.contains(focoAntes) && focoAntes.offsetParent) focoAntes.focus({ preventScroll: true });
     Motion.fecharModal(el).then(() => {
       if (modalAberto !== el.id) el.hidden = true;
       if (!modalAberto) $("scrim").hidden = true;
@@ -770,10 +784,20 @@ window.Motion = (() => {
   }
   $("scrim").onclick = fecharModal;
   document.addEventListener("click", (e) => { if (e.target.closest("[data-fechar]")) fecharModal(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("confirma").hidden) fecharModal(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && $("confirma").hidden) fecharModal();
+    if (e.key === "Tab" && modalAberto && $("confirma").hidden) {
+      const itens = $("button, input, select, textarea, [tabindex]:not([tabindex='-1'])", $(modalAberto)).filter((x) => !x.disabled && x.offsetParent);
+      if (!itens.length) return;
+      const ini = itens[0], fim = itens[itens.length - 1];
+      if (!$(modalAberto).contains(document.activeElement)) { e.preventDefault(); ini.focus(); }
+      else if (e.shiftKey && document.activeElement === ini) { e.preventDefault(); fim.focus(); }
+      else if (!e.shiftKey && document.activeElement === fim) { e.preventDefault(); ini.focus(); }
+    }
+  });
 
   // ---------- Modal: produto ----------
-  let editId = null, fotoNova = null, fotoRemovida = false, seloEd = "";
+  let editId = null, fotoNova = null, fotoRemovida = false, seloEd = "", fotoSeq = 0, salvando = false;
   function marcarSelo() { $$("#mSelo button").forEach((b) => b.classList.toggle("on", b.dataset.v === seloEd)); }
   $("mSelo").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { seloEd = b.dataset.v; marcarSelo(); } });
 
@@ -782,7 +806,7 @@ window.Motion = (() => {
       toast("Crie uma categoria antes de cadastrar produtos.", "erro", 3500);
       return abrirAba("categorias");
     }
-    editId = id; fotoNova = null; fotoRemovida = false;
+    editId = id; fotoNova = null; fotoRemovida = false; $("mFoto").value = ""; fotoSeq++;
     const p = id != null ? dados.produtos.find((x) => x.id === id) : null;
     $("mTitulo").textContent = p ? "Editar produto" : "Novo produto";
     $("mCategoria").innerHTML = dados.categorias.map((c) => `<option>${esc(c)}</option>`).join("");
@@ -834,7 +858,8 @@ window.Motion = (() => {
     const f = e.target.files[0]; if (!f) return;
     const botoes = ["mSalvar", "mSalvarNovo", "mDuplicar"].map($).filter(Boolean);
     botoes.forEach((b) => { b.disabled = true; });
-    try { fotoNova = await reduzirImagem(f); fotoRemovida = false; previewFoto(fotoNova); }
+    const seq = fotoSeq;
+    try { const img = await reduzirImagem(f); if (seq !== fotoSeq || modalAberto !== "mProduto") return; fotoNova = img; fotoRemovida = false; previewFoto(fotoNova); }
     catch { toast("Não foi possível abrir esta imagem. Use JPG ou PNG.", "erro"); }
     finally { botoes.forEach((b) => { b.disabled = false; }); }
   });
@@ -873,17 +898,23 @@ window.Motion = (() => {
     renderKpis();
     return p;
   }
-  $("mSalvar").onclick = async () => {
+  // um clique de cada vez (dois cliques rápidos criavam o produto duas vezes)
+  const umaVez = (fn) => async () => {
+    if (salvando || modalAberto !== "mProduto") return;
+    salvando = true;
+    try { await fn(); } finally { salvando = false; }
+  };
+  $("mSalvar").onclick = umaVez(async () => {
     const novo = editId == null;
     if (!(await salvarProduto())) return;
     fecharModal();
     toast(novo ? "Produto cadastrado" : "Produto atualizado");
-  };
-  $("mSalvarNovo").onclick = async () => {
+  });
+  $("mSalvarNovo").onclick = umaVez(async () => {
     const p = await salvarProduto(); if (!p) return;
     toast(`"${p.nome}" cadastrado. Preencha o próximo.`);
     abrirProduto(null, p.categoria);
-  };
+  });
   $("mDuplicar").onclick = async () => {
     const p = dados.produtos.find((x) => x.id === editId); if (!p) return;
     if (!(await salvarProduto())) return;
@@ -975,7 +1006,10 @@ window.Motion = (() => {
     const pr = dados.promocoes.find((x) => x.id === Number(card.dataset.id)); if (!pr) return;
     const b = e.target.closest("[data-a]");
     if (!b) return abrirPromo(pr.id);
-    if (b.dataset.a === "pausar") { pr.ativa = pr.ativa === false; toast(pr.ativa ? "Promoção ativada" : "Promoção pausada"); }
+    if (b.dataset.a === "pausar") {
+      if (pr.ativa === false && pr.aplicaEm === "produtos" && !(pr.produtos || []).length) { toast("Escolha os produtos antes de ativar"); return abrirPromo(pr.id); }
+      pr.ativa = pr.ativa === false; toast(pr.ativa ? "Promoção ativada" : "Promoção pausada");
+    }
     if (b.dataset.a === "duplicar") {
       const c = clone(pr); c.id = proxIdPromo(); c.nome = pr.nome + " (cópia)"; c.ativa = false;
       dados.promocoes.push(c); toast("Cópia criada (pausada)");
@@ -1126,14 +1160,19 @@ window.Motion = (() => {
     ed.ativa = $("prAtiva").checked;
     ed.limite = 0;
     if (!ed.nome) return erro("Informe um nome para a promoção.");
-    if (ed.tipo === "percentual" && !(n(ed.valor) > 0 && n(ed.valor) <= 100)) return erro("O desconto deve ficar entre 1% e 100%.");
-    if (ed.tipo === "segundaUnidade" && !(n(ed.valor) > 0 && n(ed.valor) <= 100)) return erro("O desconto da 2ª unidade deve ficar entre 1% e 100%.");
+    if (ed.tipo === "percentual" && !(n(ed.valor) >= 1 && n(ed.valor) <= 100)) return erro("O desconto deve ficar entre 1% e 100%.");
+    if (ed.tipo === "segundaUnidade" && !(n(ed.valor) >= 1 && n(ed.valor) <= 100)) return erro("O desconto da 2ª unidade deve ficar entre 1% e 100%.");
     if ((ed.tipo === "valorOff" || ed.tipo === "precoFixo") && !(n(ed.valor) > 0)) return erro("Informe um valor maior que zero.");
-    if (ed.tipo === "leveXpagueY" && !(n(ed.leve) > n(ed.pague) && n(ed.pague) >= 1)) return erro("Em \"Leve X, pague Y\", X deve ser maior que Y (ex.: leve 3, pague 2).");
+    if (ed.tipo === "leveXpagueY" && !(Number.isInteger(n(ed.leve)) && Number.isInteger(n(ed.pague)) && n(ed.leve) > n(ed.pague) && n(ed.pague) >= 1)) return erro("Em \"Leve X, pague Y\", X deve ser maior que Y (ex.: leve 3, pague 2).");
     if (ed.aplicaEm === "produtos" && !(ed.produtos || []).length) return erro("Selecione pelo menos um produto.");
     if (ed.aplicaEm === "categoria") { ed.categoria = $("prCategoria").value; if (!ed.categoria) return erro("Selecione uma categoria."); }
     if (ed.inicio && ed.fim && ed.fim < ed.inicio) return erro("A data de término é anterior à data de início.");
     if (ed.horaInicio && ed.horaFim && ed.horaInicio === ed.horaFim) return erro("O horário de início e de fim são iguais. Para valer o dia todo, deixe os dois vazios.");
+    if (Promo.status({ ...ed, ativa: true }) === "encerrada") return erro("Com essas datas, dias e horários a promoção nunca vai valer (ou já acabou). Confira o período.");
+    if (ed.tipo === "valorOff" || (ed.tipo === "percentual" && n(ed.valor) >= 100)) {
+      const gratis = dados.produtos.filter((p) => Promo.aplicaA({ ...ed, ativa: true }, p) && (ed.tipo === "percentual" || n(ed.valor) >= n(p.preco)));
+      if (gratis.length && !(await confirmar("Produto sai de graça", `Com esse desconto, ${plural(gratis.length, "produto fica", "produtos ficam")} por R$ 0,00 (${gratis.slice(0, 3).map((p) => p.nome).join(", ")}${gratis.length > 3 ? "…" : ""}).`, { ok: "Salvar mesmo assim" }))) return;
+    }
     if (ed.tipo === "precoFixo") {
       const caros = dados.produtos.filter((p) => Promo.aplicaA({ ...ed, ativa: true }, p) && n(p.preco) <= n(ed.valor));
       if (caros.length && !(await confirmar("Preço promocional sem desconto", `O preço promocional (${brl(ed.valor)}) não é menor que o preço de ${plural(caros.length, "produto", "produtos")}. Nesses itens não haverá desconto.`, { ok: "Salvar mesmo assim" }))) return;
@@ -1152,6 +1191,7 @@ window.Motion = (() => {
   // =====================================================
   // CATEGORIAS
   // =====================================================
+  const nomeReservado = (s) => s.startsWith("__") || norm(s) === norm(CAT_PROMO);
   const info = (c) => (dados.categoriasInfo[c] ||= { sub: "", destaque: false });
   function renderCategorias() {
     const qtd = (c) => dados.produtos.filter((p) => p.categoria === c).length;
@@ -1171,6 +1211,7 @@ window.Motion = (() => {
   $("cAdd").onclick = () => {
     const nome = $("cNova").value.trim().replace(/\s+/g, " "); if (!nome) return $("cNova").focus();
     if (dados.categorias.some((c) => norm(c) === norm(nome))) return toast("Essa categoria já existe", "erro");
+    if (nomeReservado(nome)) return toast("Esse nome é reservado. Escolha outro.", "erro");
     dados.categorias.push(nome); info(nome); $("cNova").value = "";
     mudou(); renderCategorias(); renderKpis(); toast("Categoria adicionada");
   };
@@ -1181,10 +1222,12 @@ window.Motion = (() => {
     if (inp.dataset.campo === "sub") { info(velho).sub = inp.value.trim(); mudou(); return toast("Subtítulo salvo"); }
     if (inp.dataset.campo === "destaque") { info(velho).destaque = inp.checked; mudou(); return toast(inp.checked ? "Categoria em destaque" : "Destaque removido"); }
     const novo = inp.value.trim().replace(/\s+/g, " ");
-    if (!novo || dados.categorias.some((c, j) => j !== i && norm(c) === norm(novo))) { inp.value = velho; return toast("Nome inválido ou repetido", "erro"); }
+    if (!novo || nomeReservado(novo) || dados.categorias.some((c, j) => j !== i && norm(c) === norm(novo))) { inp.value = velho; return toast("Nome inválido, reservado ou repetido", "erro"); }
     if (novo === velho) return;
+    const infoVelho = info(velho);
     dados.categorias[i] = novo;
-    dados.categoriasInfo[novo] = info(velho); delete dados.categoriasInfo[velho];
+    // refaz na ordem das categorias (assim renomear e voltar não conta como mudança)
+    dados.categoriasInfo = Object.fromEntries(dados.categorias.map((c) => [c, c === novo ? infoVelho : info(c)]));
     dados.produtos.forEach((p) => { if (p.categoria === velho) p.categoria = novo; });
     dados.promocoes.forEach((pr) => { if (pr.categoria === velho) pr.categoria = novo; });
     if (pFiltro === velho) pFiltro = novo;
@@ -1231,7 +1274,7 @@ window.Motion = (() => {
     const L = dados.loja;
     $("sAvisoTxt").textContent = L.aviso.ativo ? "Faixa ligada" : "Faixa desligada";
     $("sAvisoCont").textContent = `${L.aviso.texto.length}/140`;
-    $("sPrevFaixa").hidden = !(L.aviso.ativo && L.aviso.texto);
+    $("sPrevFaixa").hidden = !(L.aviso.ativo && L.aviso.texto.trim());
     $("sPrevFaixa").textContent = L.aviso.texto;
     $("sPrevRodape").textContent = L.rodapeTexto;
     $("sPrevCreditos").textContent = L.rodapeCreditos;
@@ -1369,7 +1412,7 @@ window.Motion = (() => {
     const ultima = cofre.contas.length === 1;
     if (!await confirmar(ultima
       ? `Remover "${conta.nome}", a última conta? Sem contas, o painel volta a abrir sem senha.`
-      : `Remover a conta "${conta.nome}"? Essa pessoa não vai mais conseguir entrar.`, "", { ok: "Remover", perigo: true })) return;
+      : `Remover a conta "${conta.nome}"?`, "Ela não entra mais pelo e-mail e senha. Mas, se essa pessoa guardou a senha, ainda conseguiria tirar a chave de uma cópia antiga. Para cortar de vez: crie uma chave nova no GitHub, apague a antiga e salve de novo as contas que ficam.", { ok: "Remover", perigo: true })) return;
     b.disabled = true;
     try {
       await gravarCofre((c) => { c.contas = c.contas.filter((x) => x.id !== conta.id); return c; }, "Remove conta de acesso do painel");
@@ -1438,8 +1481,9 @@ window.Motion = (() => {
     let lido = null;
     try { lido = await lerCofre(); } catch { lido = null; }
     if (!lido) {
-      if (gh.token && sessaoValida(true)) return;
-      return; // sem internet para checar as contas: abre para ver (publicar ainda exige a chave)
+      // sem internet para checar as contas: abre para ver, mas sessão vencida perde a chave
+      if (gh.token && !sessaoValida(true)) { gh.token = ""; store.set(LS_GH, gh); store.del(LS_SESSAO); sessao = null; }
+      return;
     }
     cofre = lido.cofre && Array.isArray(lido.cofre.contas) ? lido.cofre : { versao: 1, contas: [] };
     const temContas = cofre.contas.length > 0;
@@ -1468,14 +1512,15 @@ window.Motion = (() => {
     const envio = clone(dados), baseEnvio = publicado;
     try {
       status("Salvando…");
-      let juntou = false, enviado = null;
+      let juntou = false, enviado = null, info = {};
       for (let tentativa = 0; tentativa < 3 && !enviado; tentativa++) {
         const atual = await lerArquivo(ARQ);
         let enviar = envio, remoto = null;
         if (atual) {
           try { remoto = normalizar(parseDataJs(atual.texto)); } catch { remoto = null; }
           if (remoto && JSON.stringify(remoto) !== baseEnvio) {
-            enviar = normalizar(Mescla.mesclar(JSON.parse(baseEnvio), envio, remoto));
+            info = {};
+            enviar = normalizar(Mescla.mesclar(JSON.parse(baseEnvio), envio, remoto, info));
             juntou = true;
           }
         }
@@ -1488,10 +1533,13 @@ window.Motion = (() => {
         const imgs = [...new Set(enviar.produtos.map((p) => p.imagem).filter((p) => p && pendentes[p]))];
         for (let i = 0; i < imgs.length; i++) {
           const path = imgs[i], dataUrl = pendentes[path];
+          if (!dataUrl) continue;                      // trocaram a foto durante o envio
           status(`Enviando foto ${i + 1} de ${imgs.length}…`);
-          await gravarArquivo(path, dataUrl.split(",")[1], `Foto de produto (${path})`);
+          try { await gravarArquivo(path, dataUrl.split(",")[1], `Foto de produto (${path})`); }
+          catch (e) { if (e.status !== 422) throw e; } // já foi enviada numa tentativa anterior
           cacheImgs[path] = dataUrl;
           delete pendentes[path];
+          store.set(LS_DRAFT, { dados, pendentes, base: publicado, em: Date.now() });
         }
         status("Salvando…");
         try {
@@ -1504,7 +1552,7 @@ window.Motion = (() => {
       }
       if (!enviado) throw new Error("o cardápio está sendo alterado em outro aparelho. Tente de novo em instantes.");
       const editouDurante = JSON.stringify(dados) !== JSON.stringify(envio);
-      dados = editouDurante ? normalizar(Mescla.mesclar(envio, dados, enviado)) : enviado;
+      dados = editouDurante ? normalizar(Mescla.mesclar(Mescla.aplicarMapa(clone(envio), info.mapa), Mescla.aplicarMapa(dados, info.mapa), enviado)) : enviado;
       publicado = JSON.stringify(enviado);
       const usadas = new Set(dados.produtos.map((p) => p.imagem).filter(Boolean));
       for (const p in pendentes) if (!usadas.has(p)) delete pendentes[p];
@@ -1525,7 +1573,7 @@ window.Motion = (() => {
   // Mantém o painel em dia quando outro aparelho publica (junta, nunca apaga)
   const digitando = () => { const a = document.activeElement; return !!a && a.matches("input, textarea, select") && a.type !== "file"; };
   async function sincronizar() {
-    if (ocupado || !dados || !gh.token || document.hidden || modalAberto || digitando()) return;
+    if (ocupado || !dados || !gh.token || document.hidden || modalAberto || !$("confirma").hidden || digitando()) return;
     ocupado = true;
     try {
       const atual = await lerArquivo(ARQ); if (!atual) return;
@@ -1536,7 +1584,10 @@ window.Motion = (() => {
       if (temMudancas()) mudou(); else store.del(LS_DRAFT);
       atualizarStatus(); renderKpis(); RENDER[abaAtual]();
       toast("Atualizado com o que foi publicado em outro aparelho.");
-    } catch { /* sem internet: tenta de novo depois */ } finally { ocupado = false; }
+    } catch (e) {
+      if (e && e.status === 401) { toast("A chave de publicação não vale mais. Conecte de novo em Acesso.", "erro", 6000); gh.token = ""; store.set(LS_GH, gh); atualizarStatus(); }
+      /* sem internet: tenta de novo depois */
+    } finally { ocupado = false; }
   }
   document.addEventListener("visibilitychange", sincronizar);
   setInterval(sincronizar, 90000);

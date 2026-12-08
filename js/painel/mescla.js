@@ -18,10 +18,27 @@
     const out = {};
     const chaves = [...new Set([...Object.keys(deles), ...Object.keys(minha)])];
     for (const k of chaves) {
-      const v = igual(minha[k], base[k]) ? deles[k] : minha[k];
+      let v;
+      if (igual(minha[k], base[k])) v = deles[k];
+      else if (igual(deles[k], base[k])) v = minha[k];
+      else v = ehObj(minha[k]) && ehObj(deles[k]) ? objeto(base[k], minha[k], deles[k]) : minha[k]; // os dois mudaram por dentro
       if (v !== undefined) out[k] = copia(v);
     }
     return out;
+  }
+
+  // Mudou a ordem dos itens que já existiam?
+  const ordemMudou = (base, lado, chave) => {
+    const B = new Set(base.map(chave)), L = new Set(lado.map(chave));
+    const comum = (arr) => arr.map(chave).filter((x) => B.has(x) && L.has(x));
+    return !igual(comum(base), comum(lado));
+  };
+  // Reordena "out" seguindo a ordem de "minha"; itens que só existem do outro lado ficam logo depois do vizinho anterior
+  function seguirOrdem(out, minha, chave) {
+    const pos = new Map(minha.map((x, i) => [chave(x), i]));
+    let ult = -1, seq = 0;
+    const k = out.map((x) => { const p = pos.get(chave(x)); if (p != null) { ult = p; seq = 0; return p; } return ult + (++seq) / 1000; });
+    return out.map((x, i) => [k[i], i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((t) => t[2]);
   }
 
   // Lista de nomes (categorias): mantém a ordem do site, aplica o que eu tirei e o que eu pus
@@ -32,7 +49,8 @@
     const tirei = new Set(base.filter((c) => !minha.includes(c)));
     const out = deles.filter((c) => !tirei.has(c));
     for (const c of minha) if (!out.includes(c) && !base.includes(c)) out.push(c);
-    return out;
+    const id = (x) => x;
+    return ordemMudou(base, minha, id) && !ordemMudou(base, deles, id) ? seguirOrdem(out, minha, id) : out;
   }
 
   // Lista com id (produtos, promoções)
@@ -69,7 +87,8 @@
       if (B.has(m.id) || usados.has(m.id)) continue;
       out.push(copia(m)); usados.add(m.id);
     }
-    return out;
+    const id = (x) => x.id;
+    return ordemMudou(base, minha, id) && !ordemMudou(base, deles, id) ? seguirOrdem(out, minha, id) : out;
   }
 
   // Ids novos que colidem (os dois cadastraram "produto 67" diferentes): renumera os meus
@@ -88,14 +107,18 @@
     const BP = new Set((base.promocoes || []).map((p) => p.id));
     const TP = new Map((deles.promocoes || []).map((p) => [p.id, p]));
     let maxP = Math.max(cont("promo"), ...[...(base.promocoes || []), ...(minha.promocoes || []), ...(deles.promocoes || [])].map((p) => Number(p.id) || 0));
+    const mapaP = new Map();
     for (const pr of minha.promocoes || []) {
-      if (!BP.has(pr.id) && TP.has(pr.id) && !igual(TP.get(pr.id), pr)) pr.id = ++maxP;
+      if (!BP.has(pr.id) && TP.has(pr.id) && !igual(TP.get(pr.id), pr)) { mapaP.set(pr.id, ++maxP); pr.id = maxP; }
     }
+    return { produtos: mapa, promocoes: mapaP };
   }
 
-  function mesclar(base, minha, deles) {
+  // info (opcional) recebe info.mapa = ids meus que foram trocados para não colidir
+  function mesclar(base, minha, deles, info) {
     base = copia(base) || {}; minha = copia(minha) || {}; deles = copia(deles) || {};
-    renumerar(base, minha, deles);
+    const mapa = renumerar(base, minha, deles);
+    if (info) info.mapa = mapa;
     const out = {};
     const chaves = [...new Set([...Object.keys(deles), ...Object.keys(minha)])];
     for (const k of chaves) {
@@ -106,6 +129,12 @@
       else out[k] = copia(igual(minha[k], base[k]) ? deles[k] : minha[k]);
     }
     if (Array.isArray(out.categorias)) categoriasOrfas(out, base, minha, deles);
+    // o contador nunca fica atrás do maior id que existe
+    if (out.ultimoId) {
+      const maior = (l) => Math.max(0, ...(l || []).map((x) => Number(x.id) || 0));
+      out.ultimoId.produto = Math.max(Number(out.ultimoId.produto) || 0, maior(out.produtos));
+      out.ultimoId.promo = Math.max(Number(out.ultimoId.promo) || 0, maior(out.promocoes));
+    }
     return out;
   }
 
@@ -134,5 +163,17 @@
     }
   }
 
-  raiz.Mescla = { mesclar, lista, objeto, nomes };
+  // Aplica a troca de ids feita no mesclar a outra cópia dos dados (ex.: o que foi editado durante a publicação)
+  function aplicarMapa(d, mapa) {
+    if (!d || !mapa) return d;
+    const mp = mapa.produtos, mr = mapa.promocoes;
+    if (mp && mp.size) for (const p of d.produtos || []) if (mp.has(p.id)) p.id = mp.get(p.id);
+    for (const pr of d.promocoes || []) {
+      if (mr && mr.has(pr.id)) pr.id = mr.get(pr.id);
+      if (mp && mp.size && Array.isArray(pr.produtos)) pr.produtos = pr.produtos.map((id) => (mp.has(id) ? mp.get(id) : id));
+    }
+    return d;
+  }
+
+  raiz.Mescla = { mesclar, lista, objeto, nomes, aplicarMapa };
 })(typeof window !== "undefined" ? window : globalThis);
