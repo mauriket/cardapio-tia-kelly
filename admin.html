@@ -362,15 +362,14 @@ let data = null, sha = null;
 let editProd = null, editCat = null, fotoNova = null, fotoRemover = false;
 
 async function lerDados(){
-  try{
+  if(token){
     const r = await gh(`contents/${ARQ}?ref=${BRANCH}&t=${Date.now()}`);
     sha = r.sha;
     data = JSON.parse(deB64(r.content));
-  }catch(err){
-    if(token) throw err;
-    // sem chave e com o GitHub limitando: lê a cópia publicada do site
+  } else {
+    // sem chave: só ver, lendo a cópia publicada do site
     const r = await fetch(ARQ + '?v=' + Date.now(), { cache:'no-store' });
-    if(!r.ok) throw err;
+    if(!r.ok) throw new Error('cardapio.json ' + r.status);
     sha = null; data = await r.json();
   }
   data.config = data.config || {};
