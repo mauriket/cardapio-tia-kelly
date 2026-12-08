@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://raw.githubusercontent.com; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://raw.githubusercontent.com; connect-src 'self' https://abacus.jasoncameron.dev https://api.github.com https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'none'">
   <title>Painel · Point da Tia Kelly</title>
   <link rel="icon" type="image/png" href="img/pastel.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/painel.css?v=20261208a">
-  <script src="js/painel/tema.js?v=20261208a"></script>
+  <link rel="stylesheet" href="css/painel.css?v=20261208b">
+  <script src="js/painel/tema.js?v=20261208b"></script>
 </head>
 <body>
   <!-- ===== Login ===== -->
@@ -81,29 +81,31 @@
 
     <!-- ===== VISÃO GERAL ===== -->
     <section class="tab" id="tab-inicio">
-      <div class="grid-inicio">
-        <article class="card c-pub">
-          <header><h2>Publicação</h2></header>
-          <div id="inicioPub"></div>
+      <div id="inicioPub"></div>
+      <div class="grid-est">
+        <article class="card span-2">
+          <header><div><h2>Pessoas que abriram o cardápio</h2><small class="help" id="eSub">Últimos 14 dias</small></div>
+            <button class="circ sm" id="eAtualizar" title="Atualizar números"><span data-ico="clock"></span></button></header>
+          <div class="barras" id="eDias"></div>
         </article>
-        <article class="card c-promo-agora">
-          <header><h2>Promoções ativas</h2><button class="circ sm" data-go="promocoes" title="Ver todas"><span data-ico="arrow"></span></button></header>
-          <div id="inicioPromos"></div>
+        <article class="card">
+          <header><div><h2>Sabores mais clicados</h2><small class="help">Este mês</small></div></header>
+          <div class="ranking" id="eProdutos"></div>
         </article>
-        <article class="card c-atalhos">
-          <header><h2>Atalhos</h2></header>
-          <div class="atalhos">
-            <button class="tile" data-acao="novoProduto"><span data-ico="plus" data-ico-size="22"></span>Novo produto</button>
-            <button class="tile" data-acao="novaPromo"><span data-ico="percent" data-ico-size="22"></span>Nova promoção</button>
-            <button class="tile" data-go="site"><span data-ico="megaphone" data-ico-size="22"></span>Faixa de aviso</button>
-            <button class="tile" data-go="categorias"><span data-ico="layers" data-ico-size="22"></span>Categorias</button>
-          </div>
+        <article class="card">
+          <header><div><h2>Categorias mais abertas</h2><small class="help">Este mês</small></div></header>
+          <div class="ranking" id="eCategorias"></div>
         </article>
-        <article class="card c-dest">
-          <header><h2>Pendências do cardápio</h2><button class="circ sm" data-go="produtos" title="Produtos"><span data-ico="arrow"></span></button></header>
-          <div id="inicioPend"></div>
+        <article class="card">
+          <header><div><h2>Horário de movimento</h2><small class="help">Este mês, horário de Brasília</small></div></header>
+          <div class="barras baixas" id="eHorarios"></div>
+        </article>
+        <article class="card">
+          <header><div><h2>Como acessam</h2><small class="help">Este mês</small></div></header>
+          <div id="eAparelhos"></div>
         </article>
       </div>
+      <p class="help e-rodape">Os números contam só visitas de clientes: o aparelho que abre este painel não é contado. Nenhum dado pessoal é guardado.</p>
     </section>
 
     <!-- ===== PRODUTOS ===== -->
@@ -357,10 +359,11 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data.js"></script>
-  <script src="js/comum/promo.js?v=20261208a"></script>
-  <script src="js/comum/dados.js?v=20261208a"></script>
-  <script src="js/painel/mescla.js?v=20261208a"></script>
-  <script src="js/painel/acesso.js?v=20261208a"></script>
-  <script src="js/painel/admin.js?v=20261208a"></script>
+  <script src="js/comum/promo.js?v=20261208b"></script>
+  <script src="js/comum/dados.js?v=20261208b"></script>
+  <script src="js/comum/estatisticas.js?v=20261208b"></script>
+  <script src="js/painel/mescla.js?v=20261208b"></script>
+  <script src="js/painel/acesso.js?v=20261208b"></script>
+  <script src="js/painel/admin.js?v=20261208b"></script>
 </body>
 </html>

@@ -289,7 +289,13 @@ window.Motion = (() => {
     const P = dados.produtos, PR = dados.promocoes;
     const ativas = PR.filter((p) => Promo.status(p) === "ativa").length;
     const mapa = {
-      inicio: [["box", "No cardápio", P.filter((p) => p.ativo !== false).length], ["percent", "Promoções ativas", ativas], ["ban", "Esgotados", P.filter((p) => p.esgotado).length]],
+      inicio: (() => {
+        if (!E) return [];
+        const hoje = E.dia(), sete = diasRecentes(7).map((d) => E.dia(d));
+        const q = (k) => (val(k) == null ? "…" : fmtNum(val(k)));
+        const s7 = sete.some((d) => val(E.chave.pessoas(d)) == null) ? "…" : fmtNum(sete.reduce((s, d) => s + val(E.chave.pessoas(d)), 0));
+        return [["eye", "Pessoas hoje", q(E.chave.pessoas(hoje))], ["arrow", "Visitas hoje", q(E.chave.visitas(hoje))], ["calendar", "Pessoas em 7 dias", s7]];
+      })(),
       produtos: [["box", "Cadastrados", P.length], ["eye", "Visíveis", P.filter((p) => p.ativo !== false).length], ["ban", "Esgotados", P.filter((p) => p.esgotado).length]],
       promocoes: [["percent", "Ativas agora", ativas], ["calendar", "Agendadas", PR.filter((p) => ["agendada", "foraHorario"].includes(Promo.status(p))).length], ["tag", "Total", PR.length]],
       categorias: [["layers", "Categorias", dados.categorias.length], ["box", "Produtos", P.length]],
@@ -334,61 +340,140 @@ window.Motion = (() => {
   }
 
   // =====================================================
-  // VISÃO GERAL
+  // VISÃO GERAL: números do site (visitas, cliques, horários)
   // =====================================================
   function renderPublicacao() {
-    const sujo = temMudancas(), nImg = Object.keys(pendentes).length;
-    let html;
-    if (!gh.token) {
-      html = `<div class="pub-box"><div class="big"><b>Painel não conectado.</b> As alterações ficam salvas neste aparelho e ainda não aparecem para os clientes.</div>
-        <div class="help">Abra o cardápio neste mesmo aparelho para ver a prévia com as suas mudanças.</div>
-        <div class="row"><button class="btn accent" data-acao="conexao">${ico("key")}Conectar</button><a class="btn ghost" href="index.html" target="_blank">${ico("eye")}Ver prévia</a></div></div>`;
-    } else if (sujo) {
-      html = `<div class="pub-box"><div class="big">Existem <b>alterações não publicadas</b>${nImg ? ` (${plural(nImg, "foto nova", "fotos novas")})` : ""}.</div>
-        <div class="help">Clique em Publicar para enviar ao site. Os clientes veem a atualização ao recarregar a página.</div>
-        <div class="row"><button class="btn accent" id="pubAgora">${ico("send")}Publicar agora</button><a class="btn ghost" href="index.html" target="_blank">${ico("eye")}Ver prévia</a></div></div>`;
-    } else {
-      html = `<div class="pub-box"><div class="big"><b>Tudo publicado.</b> O cardápio está igual ao painel.</div>
-        <div class="row"><a class="btn ghost" href="index.html" target="_blank">${ico("eye")}Abrir o cardápio</a></div></div>`;
+    const el = $("inicioPub");
+    if (!gh.token || !temMudancas()) { el.innerHTML = ""; return; }
+    const nImg = Object.keys(pendentes).length;
+    el.innerHTML = `<div class="card pub-faixa"><div>${ico("send", 18)}<span>Existem <b>alterações não publicadas</b>${nImg ? ` (${plural(nImg, "foto nova", "fotos novas")})` : ""}. Os clientes ainda não veem.</span></div>
+      <div class="row"><a class="btn ghost sm" href="index.html" target="_blank">${ico("eye", 14)}Ver prévia</a><button class="btn accent sm" id="pubAgora">${ico("send", 14)}Publicar</button></div></div>`;
+    $("pubAgora").onclick = publicar;
+  }
+
+  const E = window.Estatisticas;
+  try { localStorage.setItem("tiakelly_nao_contar", "1"); } catch {}   // quem administra não entra na conta
+  const LS_EST = "tiakelly_admin_estat";
+  const DIAS_GRAF = 14;
+  let est = store.get(LS_EST, { em: 0, v: {} }), estCarregando = false, estErro = "";
+  const diasRecentes = (q) => Array.from({ length: q }, (_, i) => new Date(Date.now() - (q - 1 - i) * 864e5));
+  const fmtDiaSemana = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "2-digit" });
+  const fmtNum = (x) => Number(x || 0).toLocaleString("pt-BR");
+  const CAT_PROMO = "Promoções";
+
+  function chavesEst() {
+    const m = E.mes(), k = E.chave, ds = diasRecentes(DIAS_GRAF).map((d) => E.dia(d)).reverse(); // hoje primeiro
+    const lista = [];
+    ds.forEach((d) => lista.push(k.pessoas(d), k.visitas(d)));
+    E.PERIODOS.forEach((_, i) => lista.push(k.periodo(m, i)));
+    lista.push(k.aparelho(m, "cel"), k.aparelho(m, "pc"), k.buscas(m));
+    dados.produtos.filter((p) => p.ativo !== false).forEach((p) => lista.push(k.produto(m, p.id)));
+    [CAT_PROMO, ...dados.categorias].forEach((c) => lista.push(k.categoria(m, c)));
+    return lista;
+  }
+  const val = (k) => est.v[k];
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // O serviço aceita ~30 leituras a cada 10 s: lê em lotes e mostra conforme chega
+  async function carregarEst(forcar) {
+    if (estCarregando || !E) return;
+    const chaves = chavesEst();
+    if (!forcar && Date.now() - est.em < 3 * 60e3 && chaves.every((k) => k in est.v)) return;
+    estCarregando = true; estErro = ""; renderEst();
+    let janela = Date.now(), usados = 0;
+    const novo = {};
+    try {
+      for (let i = 0; i < chaves.length; i += 4) {
+        const parte = chaves.slice(i, i + 4);
+        if (usados + parte.length > 27) { await espera(Math.max(0, 10500 - (Date.now() - janela))); janela = Date.now(); usados = 0; }
+        usados += parte.length;
+        const vals = await Promise.all(parte.map(async (k) => {
+          for (let t = 0; t < 3; t++) {
+            try { return await E.ler(k); }
+            catch (e) { if (e.status !== 429) throw e; await espera(10500); janela = Date.now(); usados = 0; }
+          }
+          throw new Error("limite");
+        }));
+        parte.forEach((k, j) => { novo[k] = vals[j]; est.v[k] = vals[j]; });
+        if (abaAtual === "inicio") { renderEst(); renderKpis(); }
+      }
+      est = { em: Date.now(), v: novo };
+      store.set(LS_EST, est);
+    } catch {
+      estErro = "Não deu para carregar os números agora. Tente de novo em alguns minutos.";
+    } finally {
+      estCarregando = false;
+      if (abaAtual === "inicio") { renderEst(); renderKpis(); }
     }
-    if (dados.loja.aviso.ativo && dados.loja.aviso.texto) html += `<div class="nota-fechada" style="color:var(--accent-text);background:rgba(234,164,112,.1);border-color:rgba(234,164,112,.4)">${ico("megaphone", 16)}Faixa no topo: “${esc(dados.loja.aviso.texto)}”</div>`;
-    $("inicioPub").innerHTML = html;
-    const b = $("pubAgora"); if (b) b.onclick = publicar;
+  }
+
+  // Barras verticais de uma série só; número no topo só no maior e no último
+  function barras(itens, { destacarUltimo = true } = {}) {
+    const max = Math.max(1, ...itens.map((x) => x.v || 0));
+    const iMax = itens.reduce((m, x, i) => ((x.v || 0) > (itens[m].v || 0) ? i : m), 0);
+    return itens.map((x, i) => {
+      const v = x.v, h = v == null ? 0 : Math.round(((v || 0) / max) * 100);
+      const mostra = v != null && v > 0 && (i === iMax || (destacarUltimo && i === itens.length - 1));
+      const pos = i < 2 ? " ini" : i > itens.length - 3 ? " fim" : "";
+      return `<div class="b${v ? "" : " zero"}${v == null ? " vazio-b" : ""}${pos}" style="--h:${h}%" tabindex="0" data-tip="${esc(x.tip)}">
+        <i></i>${mostra ? `<em>${fmtNum(v)}</em>` : ""}<span>${esc(x.rotulo)}</span></div>`;
+    }).join("");
+  }
+  function ranking(itens, { thumbs = false, vazioTxt }) {
+    const ok = itens.filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 6);
+    if (!ok.length) return `<p class="e-vazio">${vazioTxt}</p>`;
+    const max = ok[0].v;
+    return ok.map((x) => `<div class="rk${thumbs ? "" : " sem-thumb"}">
+        ${thumbs ? thumb(x.p) : ""}<b title="${esc(x.nome)}">${esc(x.nome)}</b><span class="n">${fmtNum(x.v)}</span>
+        <div class="trilho"><i style="--w:${Math.max(3, Math.round((x.v / max) * 100))}%"></i></div></div>`).join("");
+  }
+
+  function renderEst() {
+    if (abaAtual !== "inicio" || !E) return;
+    const k = E.chave, m = E.mes();
+    const hora = est.em ? new Date(est.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+    $("eSub").textContent = "Últimos 14 dias" + (estCarregando ? " · carregando…" : estErro ? "" : hora ? ` · atualizado às ${hora}` : "");
+    $("eAtualizar").disabled = estCarregando;
+
+    const dias = diasRecentes(DIAS_GRAF).map((d) => {
+      const pe = val(k.pessoas(E.dia(d))), vi = val(k.visitas(E.dia(d)));
+      const nome = fmtDiaSemana.format(d).replace(".", "");
+      return { v: pe, rotulo: E.dia(d).slice(6), tip: pe == null ? `${nome} · carregando` : `${nome} · ${plural(pe, "pessoa", "pessoas")} · ${plural(vi || 0, "visita", "visitas")}` };
+    });
+    const totalDias = dias.reduce((s, x) => s + (x.v || 0), 0);
+    $("eDias").innerHTML = estErro && !totalDias ? `<p class="e-vazio">${estErro}</p>`
+      : !estCarregando && !totalDias ? `<p class="e-vazio">Ninguém abriu o cardápio ainda desde que a contagem começou. Os números aparecem aqui conforme os clientes visitam o site.</p>`
+      : barras(dias);
+
+    const prods = dados.produtos.filter((p) => p.ativo !== false).map((p) => ({ p, nome: p.nome, v: val(k.produto(m, p.id)) || 0 }));
+    $("eProdutos").innerHTML = ranking(prods, { thumbs: true, vazioTxt: estCarregando ? "Carregando…" : "Ainda sem cliques este mês. Conta quando o cliente toca num sabor para ver a foto grande." });
+
+    const cats = [CAT_PROMO, ...dados.categorias].map((c) => ({ nome: c, v: val(k.categoria(m, c)) || 0 }));
+    $("eCategorias").innerHTML = ranking(cats, { vazioTxt: estCarregando ? "Carregando…" : "Ainda ninguém tocou nas categorias este mês." });
+
+    const per = E.PERIODOS.map(([a, b], i) => {
+      const v = val(k.periodo(m, i));
+      return { v, rotulo: `${a}h`, tip: v == null ? "carregando" : `${a}h às ${b}h · ${plural(v, "pessoa", "pessoas")}` };
+    });
+    const totalPer = per.reduce((s, x) => s + (x.v || 0), 0);
+    $("eHorarios").innerHTML = !estCarregando && !totalPer ? `<p class="e-vazio">Sem visitas este mês ainda.</p>` : barras(per, { destacarUltimo: false });
+
+    const cel = val(k.aparelho(m, "cel")) || 0, pc = val(k.aparelho(m, "pc")) || 0, tot = cel + pc, busc = val(k.buscas(m)) || 0;
+    const pct = (x) => (tot ? Math.round((x / tot) * 100) : 0);
+    $("eAparelhos").innerHTML = `<div class="aparelhos">
+        <div><div class="ap-num">${tot ? pct(cel) + "%" : "–"}</div><div class="ap-lbl">Celular · ${fmtNum(cel)}</div></div>
+        <div><div class="ap-num">${tot ? pct(pc) + "%" : "–"}</div><div class="ap-lbl">Computador · ${fmtNum(pc)}</div></div>
+      </div>
+      <div class="divisao" role="img" aria-label="Celular ${pct(cel)}%, computador ${pct(pc)}%">${tot ? `<i style="flex:${cel}"></i><i style="flex:${pc}"></i>` : ""}</div>
+      <div class="e-extra"><span>${ico("search", 15)}Buscas feitas no cardápio</span><b>${fmtNum(busc)}</b></div>`;
   }
 
   function renderInicio() {
     renderPublicacao();
-    const agora = new Date();
-    const lista = dados.promocoes.filter((p) => Promo.status(p, agora) === "ativa");
-    $("inicioPromos").innerHTML = lista.length
-      ? `<div class="mini">${lista.map((pr) => {
-          const fim = Promo.terminaEm(pr, agora);
-          return `<div class="mini-item" data-promo="${pr.id}"><span class="ic">${ico("percent", 18)}</span>
-            <div><b>${esc(pr.nome)}</b><small>${esc(Promo.descricao(pr))} · ${esc(alvoTxt(pr))}</small></div>
-            <div class="dir">${fim ? `termina em<br><span class="contagem" data-fim="${fim.getTime()}"></span>` : "sem prazo"}</div></div>`;
-        }).join("")}</div>`
-      : vazio("percent", "Nenhuma promoção ativa", "As promoções ativas aparecem aqui.", `<button class="btn accent sm" data-acao="novaPromo">${ico("plus")}Nova promoção</button>`);
-
-    const P = dados.produtos;
-    const semFoto = P.filter((p) => p.ativo !== false && !p.imagem && !p.emoji);
-    const esgot = P.filter((p) => p.esgotado);
-    const ocultos = P.filter((p) => p.ativo === false);
-    const catVazias = dados.categorias.filter((c) => !P.some((p) => p.categoria === c && p.ativo !== false));
-    const itens = [
-      [semFoto.length, "image", plural(semFoto.length, "produto visível sem foto", "produtos visíveis sem foto"), "__semfoto"],
-      [esgot.length, "ban", plural(esgot.length, "produto esgotado", "produtos esgotados"), "__esgotado"],
-      [ocultos.length, "eyeOff", plural(ocultos.length, "produto oculto", "produtos ocultos"), "__off"],
-      [catVazias.length, "layers", `${plural(catVazias.length, "categoria", "categorias")} sem produtos visíveis${catVazias.length ? ": " + catVazias.map(esc).join(", ") : ""}`, ""],
-    ].filter((x) => x[0] > 0);
-    $("inicioPend").innerHTML = P.length === 0
-      ? vazio("box", "Nenhum produto cadastrado", "Comece cadastrando os pastéis.", `<button class="btn accent sm" data-acao="novoProduto">${ico("plus")}Novo produto</button>`)
-      : itens.length
-        ? `<div class="mini">${itens.map(([, ic, txt, f]) => `<div class="mini-item" ${f ? `data-filtro="${f}"` : 'data-go="categorias"'}><span class="ic">${ico(ic, 18)}</span><div><b>${txt}</b></div></div>`).join("")}</div>`
-        : vazio("check", "Nenhuma pendência", "Todos os produtos visíveis têm foto e as categorias estão preenchidas.");
-    tickContagens();
+    renderEst();
+    carregarEst();
   }
-  $("inicioPromos").addEventListener("click", (e) => { const m = e.target.closest("[data-promo]"); if (m) abrirPromo(Number(m.dataset.promo)); });
-  $("inicioPend").addEventListener("click", (e) => { const m = e.target.closest("[data-filtro]"); if (m) { pFiltro = m.dataset.filtro; abrirAba("produtos"); } });
+  $("eAtualizar").addEventListener("click", () => carregarEst(true));
 
   function tickContagens() {
     const agora = Date.now();

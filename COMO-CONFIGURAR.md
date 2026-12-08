@@ -13,6 +13,11 @@ faixa azul "Prévia do painel" em cima).
 
 No painel dá para:
 
+- **Visão geral:** quantas pessoas abriram o cardápio (por dia), visitas, sabores mais
+  clicados, categorias mais abertas, horário de movimento, celular x computador e buscas.
+  Conta só clientes: o aparelho que abre o painel não entra na conta. Nada pessoal é guardado.
+  Os números ficam no serviço gratuito abacus.jasoncameron.dev.
+
 - **Produtos:** criar, editar, foto, preço, selo (Mais pedido / Novidade / Especial),
   marcar esgotado, ocultar, duplicar, mudar a ordem.
 - **Promoções:** % de desconto, desconto em R$, preço promocional, leve X pague Y,

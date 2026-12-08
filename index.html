@@ -265,6 +265,32 @@
   .card.esgotado .media img,.card.esgotado .media .big{filter:grayscale(1) brightness(.55)}
   .card.esgotado .price{opacity:.45}
 
+  /* detalhe do sabor (abre ao tocar no card) */
+  .card[data-id]{cursor:pointer}
+  .card[data-id]:focus-visible{outline:2px solid var(--copper);outline-offset:3px}
+  .detalhe{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;
+    background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .25s}
+  .detalhe[hidden]{display:none}
+  .detalhe.on{opacity:1}
+  .det-caixa{position:relative;width:min(440px,100%);max-height:calc(100dvh - 36px);overflow:auto;border-radius:22px;
+    background:linear-gradient(160deg,rgba(30,30,36,.96),rgba(12,12,16,.98));border:1px solid rgba(255,255,255,.12);
+    box-shadow:0 30px 80px rgba(0,0,0,.6);transform:translateY(16px) scale(.97);transition:transform .3s var(--ease)}
+  .detalhe.on .det-caixa{transform:none}
+  .det-media{aspect-ratio:4/3;width:100%}
+  .det-media img{width:100%;height:100%;object-fit:cover}
+  .det-media .big{font-size:84px}
+  .det-media::after{display:none}
+  .det-corpo{padding:16px 20px 22px;display:grid;gap:6px}
+  .det-corpo h3{font:800 24px/1.15 Manrope,sans-serif;letter-spacing:-.01em}
+  .det-cat{color:var(--copper);font-weight:700;font-size:13px}
+  .det-desc{color:var(--muted);font-size:15px;line-height:1.55}
+  .det-selos{display:flex;gap:6px;flex-wrap:wrap}
+  .det-selos .badge{position:static}
+  .det-preco{margin-top:6px}
+  .det-preco .price{font-size:28px}
+  .det-fechar{position:absolute;top:10px;right:10px;z-index:2;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+    border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.55);color:#fff;cursor:pointer}
+
   /* aviso de prévia (só aparece para quem está editando no painel) */
   .prev-banner{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;align-items:center;
     padding:8px 14px;font:600 12.5px/1.4 Manrope,sans-serif;color:#dbe4ff;text-align:center;
@@ -401,6 +427,20 @@
   </footer>
 </div>
 
+<div class="detalhe" id="detalhe" role="dialog" aria-modal="true" aria-label="Detalhes do sabor" hidden>
+  <div class="det-caixa">
+    <button class="det-fechar" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <div class="det-media media"></div>
+    <div class="det-corpo">
+      <div class="det-selos"></div>
+      <h3></h3>
+      <span class="det-cat"></span>
+      <p class="det-desc"></p>
+      <div class="det-preco"></div>
+    </div>
+  </div>
+</div>
+
 <button class="up" id="up" aria-label="Voltar ao topo">
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
 </button>
@@ -408,6 +448,7 @@
 <script src="data.js?v=20261208a"></script>
 <script src="js/comum/promo.js?v=20261208a"></script>
 <script src="js/comum/dados.js?v=20261208a"></script>
+<script src="js/comum/estatisticas.js?v=20261208b"></script>
 <script>
 {
 /* ---------- MINI PASTÉIS CAINDO NO FUNDO ---------- */
@@ -472,7 +513,7 @@ function card(p, D, especial, fotos){
   else if (p.selo && Cardapio.SELOS[p.selo]) badge = `<span class="badge ${p.selo}">${Cardapio.SELOS[p.selo]}</span>`;
   const save = emPromo && !p.esgotado ? `<span class="save">Economize R$ ${money(v.cheio - v.preco)}</span>` : '';
   return `
-  <article class="card${especial?' special':''}${p.esgotado?' esgotado':''}" data-name="${esc((p.nome+' '+(p.descricao||'')).toLowerCase())}">
+  <article class="card${especial?' special':''}${p.esgotado?' esgotado':''}" data-id="${p.id}" tabindex="0" role="button" aria-label="Ver ${esc(p.nome)}" data-name="${esc((p.nome+' '+(p.descricao||'')).toLowerCase())}">
     ${badge}
     ${media}
     <div class="body">
@@ -489,7 +530,9 @@ function card(p, D, especial, fotos){
   </article>`;
 }
 
+let DADOS_ATUAIS = null, FOTOS = {};
 function montar(D, fotos = {}){
+  DADOS_ATUAIS = D; FOTOS = fotos;
   const L = D.loja;
   document.getElementById('rodape-texto').textContent = L.rodapeTexto || '';
   document.getElementById('rodape-creditos').textContent = L.rodapeCreditos || '';
@@ -572,6 +615,7 @@ function setActive(id){
 tabs.addEventListener('click', e=>{
   const b = e.target.closest('.tab'); if(!b) return;
   setActive(b.dataset.go);
+  contarUmaVez('c'+b.dataset.go, Estatisticas.chave.categoria(Estatisticas.mes(), b.firstChild.textContent.trim()));
   document.getElementById(b.dataset.go).scrollIntoView({behavior:'smooth'});
 });
 const secObs = new IntersectionObserver(es=>es.forEach(e=>{
@@ -590,9 +634,12 @@ heroObs.observe(document.getElementById('hero'));
 up.addEventListener('click', ()=>scrollTo({top:0,behavior:'smooth'}));
 
 /* ---------- BUSCA ---------- */
+let buscaT;
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 document.getElementById('q').addEventListener('input', e=>{
   const q = norm(e.target.value.trim());
+  clearTimeout(buscaT);
+  if (q.length >= 2) buscaT = setTimeout(()=>contarUmaVez('s'+q, Estatisticas.chave.buscas(Estatisticas.mes())), 1500);
   let any = false;
   document.querySelectorAll('section').forEach(sec=>{
     let n = 0;
@@ -615,6 +662,58 @@ logo.addEventListener('animationend', ()=>logo.classList.remove('mexe'));
 
 /* ---------- INÍCIO ---------- */
 const prev = rascunho();
+
+/* ---------- CONTADOR DE VISITAS (só números, nada pessoal) ----------
+   Não conta: prévia do painel, o aparelho de quem administra, testes locais e robôs. */
+const E = window.Estatisticas;
+let semContar = true;
+try { semContar = !!prev || !E || !!localStorage.getItem("tiakelly_nao_contar") || navigator.webdriver ||
+  location.protocol === "file:" || /^(localhost|127\.|\[::1\])/.test(location.hostname) || /bot|crawl|spider|preview/i.test(navigator.userAgent); } catch {}
+const contados = new Set();
+function contarUmaVez(marca, k){
+  if (semContar || contados.has(marca)) return;
+  contados.add(marca); E.somar(k);
+}
+if (!semContar){
+  const d = E.dia(), m = E.mes();
+  E.somar(E.chave.visitas(d));
+  let jaVeio = null; try { jaVeio = localStorage.getItem("tiakelly_visto"); localStorage.setItem("tiakelly_visto", d); } catch {}
+  if (jaVeio !== d){
+    E.somar(E.chave.pessoas(d));
+    E.somar(E.chave.periodo(m, E.periodo()));
+    E.somar(E.chave.aparelho(m, matchMedia("(pointer:coarse)").matches || innerWidth < 760 ? "cel" : "pc"));
+  }
+}
+
+/* ---------- DETALHE: tocar no sabor abre foto grande ---------- */
+const det = document.getElementById("detalhe");
+function abrirDetalhe(id){
+  const D = DADOS_ATUAIS; if (!D) return;
+  const p = D.produtos.find(x => x.id === id); if (!p) return;
+  const v = Promo.vitrine(p, D.promocoes), emPromo = v.preco < v.cheio - 0.001;
+  const foto = p.imagem ? (FOTOS[p.imagem] || p.imagem) : "";
+  det.querySelector(".det-media").innerHTML = foto ? `<img src="${esc(foto)}" alt="${esc(p.nome)}">` : `<span class="big">${esc(p.emoji || "🥟")}</span>`;
+  det.querySelector(".det-media").classList.toggle("orb", !foto);
+  det.querySelector("h3").textContent = p.nome;
+  det.querySelector(".det-cat").textContent = p.categoria + (p.esgotado ? " · Esgotado hoje" : "");
+  det.querySelector(".det-desc").textContent = p.descricao || "";
+  det.querySelector(".det-selos").innerHTML = v.selos.map(s => `<span class="badge promo">${esc(s)}</span>`).join("");
+  det.querySelector(".det-preco").innerHTML = (emPromo ? `<span class="old">R$ ${money(v.cheio)}</span>` : "") + `<span class="price copper"><small>R$</small>${money(v.preco)}</span>`;
+  det.hidden = false; requestAnimationFrame(() => det.classList.add("on"));
+  document.documentElement.style.overflow = "hidden";
+  det.querySelector(".det-fechar").focus({ preventScroll:true });
+  contarUmaVez("p"+id, E && E.chave.produto(E.mes(), id));
+}
+function fecharDetalhe(){
+  if (det.hidden) return;
+  det.classList.remove("on"); document.documentElement.style.overflow = "";
+  setTimeout(() => { det.hidden = true; }, 250);
+}
+menu.addEventListener("click", e => { const c = e.target.closest(".card[data-id]"); if (c) abrirDetalhe(Number(c.dataset.id)); });
+menu.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".card[data-id]")) { e.preventDefault(); abrirDetalhe(Number(e.target.dataset.id)); } });
+det.addEventListener("click", e => { if (e.target === det || e.target.closest(".det-fechar")) fecharDetalhe(); });
+addEventListener("keydown", e => { if (e.key === "Escape") fecharDetalhe(); });
+
 if (prev){
   const f = document.createElement("div");
   f.className = "prev-banner";
