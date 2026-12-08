@@ -21,11 +21,11 @@ No painel dá para:
   "Promoções" no topo do cardápio.
 - **Categorias:** nome, subtítulo, destaque (moldura cobre), ordem.
 - **Site:** faixa de aviso no topo e textos do rodapé.
-- **Acesso e backup:** contas, baixar/importar backup, voltar para uma versão antiga.
+- **Acesso:** contas de e-mail e senha, e desfazer alterações não publicadas.
 
 ## Ligar a publicação (uma vez só)
 
-1. No painel, vá em **Acesso e backup → Chave de publicação** e clique no link
+1. No painel, vá em **Acesso → Chave de publicação** e clique no link
    para criar a chave no GitHub (já vem preenchida; só confirme em *Generate token*).
 2. Cole a chave no painel e clique em **Conectar**.
 3. Logo acima, crie sua **conta** (nome, e-mail e senha). A chave fica guardada

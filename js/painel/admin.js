@@ -237,7 +237,7 @@ window.Motion = (() => {
   // =====================================================
   // NAVEGAÇÃO
   // =====================================================
-  const TITULOS = { inicio: "Visão geral", produtos: "Produtos", promocoes: "Promoções", categorias: "Categorias", site: "Site", conexao: "Acesso e backup" };
+  const TITULOS = { inicio: "Visão geral", produtos: "Produtos", promocoes: "Promoções", categorias: "Categorias", site: "Site", conexao: "Acesso" };
   const RENDER = {
     inicio: () => renderInicio(), produtos: () => renderProdutos(), promocoes: () => renderPromos(),
     categorias: () => renderCategorias(), site: () => renderSite(), conexao: () => renderConexao(),
@@ -282,7 +282,6 @@ window.Motion = (() => {
     if (acao === "novaPromo") abrirPromo(null);
     if (acao === "conexao") abrirAba("conexao");
     if (acao === "tema") aplicarTema(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
-    if (acao === "buscar") { abrirAba("produtos"); setTimeout(() => $("pBusca").focus(), 80); }
   });
 
   // ---------- Indicadores ----------
@@ -1266,66 +1265,6 @@ window.Motion = (() => {
     gh.token = ""; store.set(LS_GH, gh); store.del(LS_SESSAO); sessao = null;
     return pedirLogin("");
   }
-
-  // ---------- Backup ----------
-  $("gBaixar").onclick = () => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([gerarDataJs(dados)], { type: "text/javascript" }));
-    a.download = `backup-cardapio-${Promo.ymd(new Date())}.js`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  };
-  $("gImportar").addEventListener("change", async (e) => {
-    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-    try {
-      const d = normalizar(parseDataJs(await f.text()));
-      if (!d || !Array.isArray(d.produtos) || !Array.isArray(d.categorias)) throw new Error("formato");
-      const ids = d.produtos.map((p) => p.id);
-      if (ids.some((id) => !Number.isInteger(id) || id <= 0) || new Set(ids).size !== ids.length) throw new Error("formato");
-      for (const p of d.produtos) if (p.categoria && !d.categorias.includes(p.categoria)) d.categorias.push(p.categoria);
-      normalizar(d);
-      if (!await confirmar(`Importar backup com ${plural(d.produtos.length, "produto", "produtos")} e ${plural(d.promocoes.length, "promoção", "promoções")}?`, "Os dados do painel serão substituídos. O site só muda quando você clicar em Publicar.")) return;
-      dados = d;
-      mudou(); abrirAba("inicio"); toast("Backup importado. Confira e clique em Publicar.", null, 4000);
-    } catch {
-      toast("Arquivo inválido. Use um backup baixado por este painel.", "erro", 4000);
-    }
-  });
-
-  // ---------- Histórico de publicações ----------
-  async function lerApi(path) {
-    if (gh.token) return api(path);
-    const r = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/${path}`, { headers: { Accept: "application/vnd.github+json" } });
-    if (!r.ok) { const e = new Error(String(r.status)); e.status = r.status; throw e; }
-    return r.json();
-  }
-  const quando = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-  $("hCarregar").onclick = async () => {
-    const b = $("hCarregar"); b.disabled = true;
-    $("hLista").innerHTML = '<p class="hint"><span class="spin"></span>Carregando…</p>';
-    try {
-      const commits = await lerApi(`commits?path=${ARQ}&sha=${encodeURIComponent(gh.branch)}&per_page=30`);
-      $("hLista").innerHTML = commits.map((c, i) => `<div class="hist-item">
-          <div><b>${esc(quando(c.commit.author.date))}</b>${i === 0 ? ' <span class="tag verde">no site agora</span>' : ""}<small>${esc(c.commit.message.split("\n")[0])}</small></div>
-          ${i === 0 ? "" : `<button class="btn ghost sm" data-sha="${esc(c.sha)}" data-quando="${esc(quando(c.commit.author.date))}">Carregar esta versão</button>`}
-        </div>`).join("") || '<p class="hint">Nenhuma publicação encontrada.</p>';
-    } catch (e) {
-      $("hLista").innerHTML = `<p class="hint bad">Não foi possível carregar o histórico${e.status === 403 ? " (limite de acessos do GitHub, tente em alguns minutos)" : ""}.</p>`;
-    } finally { b.disabled = false; }
-  };
-  $("hLista").addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-sha]"); if (!b) return;
-    b.disabled = true;
-    try {
-      const arq = await lerApi(`contents/${ARQ}?ref=${b.dataset.sha}`);
-      const d = normalizar(parseDataJs(textoDeB64(arq.content)));
-      if (!d || !Array.isArray(d.produtos)) throw new Error("formato");
-      if (!await confirmar(`Carregar a versão de ${b.dataset.quando}?`, `Ela tem ${plural(d.produtos.length, "produto", "produtos")} (o painel hoje tem ${dados.produtos.length}). O site só muda quando você clicar em Publicar.`)) return;
-      dados = d; mudou(); abrirAba("produtos");
-      toast(`Versão de ${b.dataset.quando} carregada. Confira e clique em Publicar.`, null, 5000);
-    } catch { toast("Não foi possível carregar esta versão.", "erro"); }
-    finally { b.disabled = false; }
-  });
 
   $("gDescartar").onclick = async () => {
     if (!(await confirmar("Descartar as alterações?", "Tudo o que ainda não foi publicado neste aparelho será apagado.", { ok: "Descartar", perigo: true }))) return;

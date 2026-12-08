@@ -59,12 +59,11 @@
 
   <!-- ===== Atalhos ===== -->
   <aside class="dock" aria-label="Atalhos">
-    <button class="dk" data-acao="buscar" title="Buscar produto"><span data-ico="search"></span></button>
     <button class="dk" data-acao="novoProduto" title="Novo produto"><span data-ico="plus"></span></button>
     <button class="dk" data-acao="novaPromo" title="Nova promoção"><span data-ico="percent"></span></button>
     <span class="dk-sep"></span>
     <a class="dk" href="index.html" target="_blank" title="Abrir o cardápio"><span data-ico="eye"></span></a>
-    <button class="dk" data-acao="conexao" title="Acesso e backup" id="dkConexao"><span data-ico="key"></span></button>
+    <button class="dk" data-acao="conexao" title="Acesso" id="dkConexao"><span data-ico="key"></span></button>
     <button class="dk" data-acao="tema" title="Tema claro/escuro"><span data-ico="moon"></span></button>
   </aside>
 
@@ -193,22 +192,10 @@
           <p class="hint" id="cMsg"></p>
           <button class="btn accent" id="cSalvar" type="button"><span data-ico="check"></span>Salvar conta</button>
         </article>
-        <article class="card">
-          <header><h2>Backup</h2></header>
-          <p class="help">Baixe uma cópia de todo o cardápio, promoções e configurações. Para restaurar, importe o arquivo e depois clique em Publicar.</p>
-          <div class="row">
-            <button class="btn ghost" id="gBaixar"><span data-ico="download"></span>Baixar backup</button>
-            <label class="btn ghost"><span data-ico="upload"></span>Importar backup<input type="file" id="gImportar" accept=".js,.json,application/json,text/javascript" hidden></label>
-          </div>
-          <hr class="sep">
-          <p class="help">Descartar volta o painel para a versão publicada, apagando as alterações não publicadas deste aparelho.</p>
+        <article class="card span-2">
+          <header><h2>Desfazer alterações</h2></header>
+          <p class="help">Volta o painel para o que está publicado no site, apagando as alterações que ainda não foram publicadas neste aparelho.</p>
           <button class="btn danger" id="gDescartar"><span data-ico="trash"></span>Descartar alterações não publicadas</button>
-        </article>
-        <article class="card">
-          <header><h2>Histórico de publicações</h2></header>
-          <p class="help">Toda vez que alguém clica em Publicar, o site guarda uma cópia. Se algo sumir, carregue uma versão anterior, confira e clique em Publicar.</p>
-          <button class="btn ghost" id="hCarregar"><span data-ico="clock"></span>Ver histórico</button>
-          <div class="hist" id="hLista"></div>
         </article>
         <article class="card span-2 tecnico">
           <details id="gTecnico">
