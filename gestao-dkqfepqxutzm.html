@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://raw.githubusercontent.com; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'none'">
+  <title>Painel · Point da Tia Kelly</title>
+  <link rel="icon" type="image/png" href="img/pastel.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/painel.css?v=20261208a">
+  <script src="js/painel/tema.js?v=20261208a"></script>
+</head>
+<body>
+  <!-- ===== Login ===== -->
+  <div class="login" id="login" hidden>
+    <form class="login-box" id="loginForm">
+      <img src="img/logo.png" class="login-logo" alt="Point da Tia Kelly Lanches">
+      <h1>Painel do cardápio</h1>
+      <p class="help" id="loginInfo">Entre com seu e-mail e senha.</p>
+      <label class="f">E-mail<input type="email" id="loginEmail" autocomplete="username" required></label>
+      <label class="f">Senha<input type="password" id="loginSenha" autocomplete="current-password" required></label>
+      <p class="erro" id="loginErro" role="alert"></p>
+      <button class="btn accent" id="loginBtn" type="submit"><span data-ico="key"></span>Entrar</button>
+      <details class="avancado" id="loginAvancado">
+        <summary>Recuperação: entrar com a chave de publicação</summary>
+        <p class="help">Use só se ninguém conseguir entrar com e-mail e senha.</p>
+        <label class="f">Chave de publicação<input type="password" id="loginToken" autocomplete="off" placeholder="Cole a chave aqui"></label>
+        <button class="btn ghost" type="button" id="loginTokenBtn">Entrar com a chave</button>
+      </details>
+    </form>
+  </div>
+
+  <div class="bg" aria-hidden="true"></div>
+  <div class="skeleton" id="skeleton" aria-hidden="true"><div><i class="loader"></i><small>Carregando painel</small></div></div>
+
+  <!-- ===== Topo ===== -->
+  <header class="top">
+    <a class="brand" href="#inicio" data-go="inicio">
+      <img src="img/logo.png" alt="">
+      <span>Painel</span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Seções">
+      <span class="nav-pill" id="navPill" aria-hidden="true"></span>
+      <button data-tab="inicio">Visão geral</button>
+      <button data-tab="produtos">Produtos</button>
+      <button data-tab="promocoes">Promoções</button>
+      <button data-tab="categorias">Categorias</button>
+      <button data-tab="site">Site</button>
+    </nav>
+    <div class="top-act">
+      <span class="status" id="status"><i></i><b id="statusTxt">Carregando…</b></span>
+      <button class="btn accent" id="btnPublicar"><span data-ico="send"></span><span class="lbl">Publicar</span><em class="pub-n" id="pubN" hidden></em></button>
+    </div>
+  </header>
+
+  <!-- ===== Atalhos ===== -->
+  <aside class="dock" aria-label="Atalhos">
+    <button class="dk" data-acao="buscar" title="Buscar produto"><span data-ico="search"></span></button>
+    <button class="dk" data-acao="novoProduto" title="Novo produto"><span data-ico="plus"></span></button>
+    <button class="dk" data-acao="novaPromo" title="Nova promoção"><span data-ico="percent"></span></button>
+    <span class="dk-sep"></span>
+    <a class="dk" href="index.html" target="_blank" title="Abrir o cardápio"><span data-ico="eye"></span></a>
+    <button class="dk" data-acao="conexao" title="Acesso e backup" id="dkConexao"><span data-ico="key"></span></button>
+    <button class="dk" data-acao="tema" title="Tema claro/escuro"><span data-ico="moon"></span></button>
+  </aside>
+
+  <main class="app" id="main">
+    <div class="aviso" id="avisoConexao" hidden>
+      <span data-ico="alert" data-ico-size="22"></span>
+      <div><span class="av-longo"><b>Este aparelho ainda não publica no site.</b> Você pode editar à vontade: as alterações ficam guardadas aqui até conectar.</span><span class="av-curto"><b>Ainda não publica no site.</b></span></div>
+      <button class="btn accent sm" data-acao="conexao">Conectar</button>
+    </div>
+
+    <div class="page-head">
+      <h1 class="titulo" id="titulo">Visão geral</h1>
+      <dl class="kpis" id="kpis"></dl>
+    </div>
+
+    <!-- ===== VISÃO GERAL ===== -->
+    <section class="tab" id="tab-inicio">
+      <div class="grid-inicio">
+        <article class="card c-pub">
+          <header><h2>Publicação</h2></header>
+          <div id="inicioPub"></div>
+        </article>
+        <article class="card c-promo-agora">
+          <header><h2>Promoções ativas</h2><button class="circ sm" data-go="promocoes" title="Ver todas"><span data-ico="arrow"></span></button></header>
+          <div id="inicioPromos"></div>
+        </article>
+        <article class="card c-atalhos">
+          <header><h2>Atalhos</h2></header>
+          <div class="atalhos">
+            <button class="tile" data-acao="novoProduto"><span data-ico="plus" data-ico-size="22"></span>Novo produto</button>
+            <button class="tile" data-acao="novaPromo"><span data-ico="percent" data-ico-size="22"></span>Nova promoção</button>
+            <button class="tile" data-go="site"><span data-ico="megaphone" data-ico-size="22"></span>Faixa de aviso</button>
+            <button class="tile" data-go="categorias"><span data-ico="layers" data-ico-size="22"></span>Categorias</button>
+          </div>
+        </article>
+        <article class="card c-dest">
+          <header><h2>Pendências do cardápio</h2><button class="circ sm" data-go="produtos" title="Produtos"><span data-ico="arrow"></span></button></header>
+          <div id="inicioPend"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== PRODUTOS ===== -->
+    <section class="tab" id="tab-produtos" hidden>
+      <div class="toolbar">
+        <label class="search"><span data-ico="search"></span><input type="search" id="pBusca" placeholder="Buscar por nome ou recheio"></label>
+        <select class="sel" id="pOrdem" aria-label="Ordenar">
+          <option value="cadastro">Ordem do cardápio</option>
+          <option value="nome">Nome (A–Z)</option>
+          <option value="menor">Menor preço</option>
+          <option value="maior">Maior preço</option>
+        </select>
+        <button class="btn accent" data-acao="novoProduto"><span data-ico="plus"></span>Novo produto</button>
+      </div>
+      <div class="chips" id="pChips"></div>
+      <div class="lista" id="pLista"></div>
+    </section>
+
+    <!-- ===== PROMOÇÕES ===== -->
+    <section class="tab" id="tab-promocoes" hidden>
+      <div class="toolbar">
+        <label class="search"><span data-ico="search"></span><input type="search" id="prBusca" placeholder="Buscar promoção"></label>
+        <button class="btn accent" data-acao="novaPromo"><span data-ico="plus"></span>Nova promoção</button>
+      </div>
+      <div class="chips" id="prChips"></div>
+      <div class="promo-grid" id="prLista"></div>
+    </section>
+
+    <!-- ===== CATEGORIAS ===== -->
+    <section class="tab" id="tab-categorias" hidden>
+      <article class="card">
+        <header><h2>Categorias do cardápio</h2></header>
+        <p class="help">A ordem desta lista é a ordem do site. Clique no nome ou no subtítulo para editar. <b>Destaque</b> dá a moldura cobre nos cards da categoria.</p>
+        <div class="toolbar">
+          <label class="search"><span data-ico="layers"></span><input type="text" id="cNova" placeholder="Nome da nova categoria"></label>
+          <button class="btn accent" id="cAdd"><span data-ico="plus"></span>Adicionar</button>
+        </div>
+        <div id="cLista"></div>
+      </article>
+    </section>
+
+    <!-- ===== SITE ===== -->
+    <section class="tab" id="tab-site" hidden>
+      <div class="grid-2">
+        <article class="card">
+          <header><h2>Faixa de aviso</h2></header>
+          <p class="help">Uma faixa cobre no topo do cardápio, em cima da logo. Boa para avisos e promoções do dia.</p>
+          <label class="sw sw-lg"><input type="checkbox" id="sAvisoAtivo"><span></span><b id="sAvisoTxt">Faixa desligada</b></label>
+          <label class="f">Texto da faixa <small class="contador-txt" id="sAvisoCont"></small><input type="text" id="sAviso" maxlength="140" placeholder="Ex.: Quarta é dia de pastel de carne por R$ 6!"></label>
+        </article>
+        <article class="card">
+          <header><h2>Rodapé</h2></header>
+          <label class="f">Frase do rodapé<input type="text" id="sRodape" maxlength="160" placeholder="Ex.: Feito com carinho, servido quentinho."></label>
+          <label class="f">Texto pequeno <small>endereço, horário, créditos das fotos…</small><textarea id="sCreditos" rows="4" maxlength="800"></textarea></label>
+        </article>
+        <article class="card span-2">
+          <header><h2>Como fica no site</h2><a class="btn ghost sm" href="index.html" target="_blank"><span data-ico="eye"></span>Abrir prévia</a></header>
+          <div class="prev-site">
+            <div class="prev-faixa" id="sPrevFaixa" hidden></div>
+            <div class="prev-rodape">
+              <img src="img/logo.png" alt="">
+              <p id="sPrevRodape"></p>
+              <small id="sPrevCreditos"></small>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== CONEXÃO E BACKUP ===== -->
+    <section class="tab" id="tab-conexao" hidden>
+      <div class="grid-2">
+        <article class="card span-2" id="cardContas">
+          <header><h2>Contas de acesso</h2><button class="btn ghost sm" id="cSair" type="button"><span data-ico="arrow"></span>Sair deste aparelho</button></header>
+          <p class="help">Cada pessoa entra no painel com o próprio e-mail e senha. A chave de publicação fica guardada criptografada com a senha de cada conta. <b>Enquanto não existir nenhuma conta, o painel abre sem senha.</b> Use senhas fortes (10+ caracteres, com letras e números).</p>
+          <p class="hint" id="cSessao"></p>
+          <div class="lista" id="cLista2"></div>
+          <hr class="sep">
+          <h3 class="sub-h">Criar conta ou trocar senha</h3>
+          <div class="campos-2">
+            <label class="f">Nome <small>como aparece na lista</small><input type="text" id="cNome" maxlength="40" placeholder="Ex.: Kelly"></label>
+            <label class="f">E-mail<input type="email" id="cEmail" autocomplete="off"></label>
+            <label class="f">Senha<input type="password" id="cSenha" autocomplete="new-password"></label>
+            <label class="f">Repita a senha<input type="password" id="cSenha2" autocomplete="new-password"></label>
+          </div>
+          <p class="hint" id="cMsg"></p>
+          <button class="btn accent" id="cSalvar" type="button"><span data-ico="check"></span>Salvar conta</button>
+        </article>
+        <article class="card">
+          <header><h2>Backup</h2></header>
+          <p class="help">Baixe uma cópia de todo o cardápio, promoções e configurações. Para restaurar, importe o arquivo e depois clique em Publicar.</p>
+          <div class="row">
+            <button class="btn ghost" id="gBaixar"><span data-ico="download"></span>Baixar backup</button>
+            <label class="btn ghost"><span data-ico="upload"></span>Importar backup<input type="file" id="gImportar" accept=".js,.json,application/json,text/javascript" hidden></label>
+          </div>
+          <hr class="sep">
+          <p class="help">Descartar volta o painel para a versão publicada, apagando as alterações não publicadas deste aparelho.</p>
+          <button class="btn danger" id="gDescartar"><span data-ico="trash"></span>Descartar alterações não publicadas</button>
+        </article>
+        <article class="card">
+          <header><h2>Histórico de publicações</h2></header>
+          <p class="help">Toda vez que alguém clica em Publicar, o site guarda uma cópia. Se algo sumir, carregue uma versão anterior, confira e clique em Publicar.</p>
+          <button class="btn ghost" id="hCarregar"><span data-ico="clock"></span>Ver histórico</button>
+          <div class="hist" id="hLista"></div>
+        </article>
+        <article class="card span-2 tecnico">
+          <details id="gTecnico">
+            <summary><b>Chave de publicação</b> <small>(conectar este aparelho ou trocar a chave)</small></summary>
+            <p class="help">A chave de publicação é o que deixa o botão <b>Publicar</b> salvar as alterações no site. Depois de criar as contas, ela fica guardada criptografada nelas e ninguém precisa colar de novo.</p>
+            <ol class="passos">
+              <li>Acesse <a href="#" target="_blank" class="link" id="gLinkToken">criar chave nova</a> (nome e validade já vêm preenchidos)</li>
+              <li>Em <b>Repository access</b>, selecione <b>Only select repositories</b> e escolha <b id="gRepoNome">cardapio-tia-kelly</b></li>
+              <li>Em <b>Permissions</b>, defina <b>Contents</b> como <b>Read and write</b></li>
+              <li>Clique em <b>Generate token</b>, copie a chave e cole abaixo</li>
+            </ol>
+            <label class="f">Chave de publicação<input type="password" id="gToken" placeholder="Cole a chave aqui" autocomplete="off"></label>
+            <div class="row">
+              <button class="btn accent" id="gSalvar"><span data-ico="check"></span>Salvar e testar</button>
+              <button class="btn ghost" id="gEsquecer">Remover deste aparelho</button>
+            </div>
+            <p class="hint" id="gMsg"></p>
+          </details>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Confirmação no visual do painel ===== -->
+  <div class="confirma" id="confirma" role="alertdialog" aria-modal="true" aria-labelledby="confTitulo" aria-describedby="confTexto" hidden>
+    <div class="conf-caixa">
+      <div class="conf-ico" id="confIco"></div>
+      <h2 id="confTitulo"></h2>
+      <p id="confTexto"></p>
+      <div class="conf-botoes"><button class="btn ghost" id="confNao" type="button">Cancelar</button><button class="btn accent" id="confOk" type="button">Confirmar</button></div>
+    </div>
+  </div>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <!-- ===== Modal: produto ===== -->
+  <section class="modal" id="mProduto" role="dialog" aria-modal="true" aria-labelledby="mTitulo" hidden>
+    <header class="m-head"><h2 id="mTitulo">Produto</h2><button class="circ" data-fechar title="Fechar"><span data-ico="x"></span></button></header>
+    <div class="m-body">
+      <div class="foto">
+        <div class="foto-prev" id="mFotoPrev"></div>
+        <div class="foto-acoes">
+          <label class="btn ghost"><span data-ico="image"></span>Escolher foto<input type="file" accept="image/*" id="mFoto" hidden></label>
+          <button class="btn ghost sm" id="mFotoRemover">Remover foto</button>
+          <small class="help">JPG ou PNG. A imagem é reduzida automaticamente.</small>
+        </div>
+      </div>
+      <label class="f">Nome<input type="text" id="mNome" placeholder="Ex.: Frango com Catupiry" maxlength="80"></label>
+      <div class="campos-3">
+        <label class="f">Categoria<select id="mCategoria"></select></label>
+        <label class="f">Preço (R$)<input type="text" inputmode="decimal" class="dinheiro" id="mPreco" placeholder="0,00" autocomplete="off"></label>
+        <label class="f">Ícone sem foto <small>(opcional)</small><input type="text" id="mEmoji" maxlength="4" placeholder="🥟"></label>
+      </div>
+      <label class="f">Descrição <small>(recheio, tamanho…)</small><input type="text" id="mDesc" placeholder="Ex.: Frango desfiado bem temperado e Catupiry cremoso." maxlength="160"></label>
+      <div class="f">Selo no cardápio
+        <div class="seg selos" id="mSelo">
+          <button type="button" data-v="">Nenhum</button>
+          <button type="button" data-v="hot">Mais pedido</button>
+          <button type="button" data-v="new">Novidade</button>
+          <button type="button" data-v="chef">Especial</button>
+        </div>
+      </div>
+      <div class="switches">
+        <label class="sw"><input type="checkbox" id="mAtivo"><span></span>Visível no cardápio</label>
+        <label class="sw"><input type="checkbox" id="mEsgotado"><span></span>Esgotado <small class="help">aparece no cardápio como "Esgotado hoje"</small></label>
+      </div>
+      <div class="m-promos" id="mPromos"></div>
+      <p class="erro" id="mErro"></p>
+    </div>
+    <footer class="m-foot">
+      <button class="btn ghost" id="mDuplicar"><span data-ico="copy"></span>Duplicar</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" data-fechar>Cancelar</button>
+      <button class="btn ghost" id="mSalvarNovo">Salvar e adicionar outro</button>
+      <button class="btn accent" id="mSalvar"><span data-ico="check"></span>Salvar</button>
+    </footer>
+  </section>
+
+  <!-- ===== Modal: promoção ===== -->
+  <section class="modal modal-lg" id="mPromo" role="dialog" aria-modal="true" aria-labelledby="prTitulo" hidden>
+    <header class="m-head"><h2 id="prTitulo">Promoção</h2><button class="circ" data-fechar title="Fechar"><span data-ico="x"></span></button></header>
+    <div class="m-body promo-form">
+      <div class="pf-main">
+        <label class="f">Nome da promoção <small>(uso interno)</small><input type="text" id="prNome" placeholder="Ex.: Quarta do pastel de carne"></label>
+
+        <div class="pf-bloco">
+          <h3>1. Tipo de desconto</h3>
+          <div class="seg seg-wrap" id="prTipo"></div>
+          <div class="campos-3" id="prValores"></div>
+        </div>
+
+        <div class="pf-bloco">
+          <h3>2. Produtos</h3>
+          <div class="seg" id="prAlvo">
+            <button data-v="produtos">Produtos selecionados</button>
+            <button data-v="categoria">Uma categoria</button>
+            <button data-v="todos">Cardápio inteiro</button>
+          </div>
+          <div id="prAlvoProdutos">
+            <label class="search"><span data-ico="search"></span><input type="search" id="prProdBusca" placeholder="Filtrar produtos"></label>
+            <div class="picker" id="prPicker"></div>
+            <small class="help" id="prSelCount"></small>
+          </div>
+          <label class="f" id="prAlvoCategoria">Categoria<select id="prCategoria"></select></label>
+        </div>
+
+        <div class="pf-bloco">
+          <h3>3. Período</h3>
+          <div class="campos-2">
+            <label class="f">Início <small>(vazio = imediato)</small><input type="date" id="prInicio"></label>
+            <label class="f">Término <small>(vazio = sem data final)</small><input type="date" id="prFim"></label>
+          </div>
+          <div class="f">Dias da semana <small>(nenhum selecionado = todos)</small>
+            <div class="dias" id="prDias"></div>
+          </div>
+          <div class="campos-2">
+            <label class="f">Das <small>(vazio = dia inteiro)</small><input type="time" id="prHoraIni"></label>
+            <label class="f">Até<input type="time" id="prHoraFim"></label>
+          </div>
+          <div class="presets">
+            <span>Atalhos:</span>
+            <button data-preset="sempre">Sempre</button>
+            <button data-preset="hoje">Somente hoje</button>
+            <button data-preset="fds">Fim de semana</button>
+            <button data-preset="almoco">11h às 14h</button>
+            <button data-preset="tarde">15h às 18h</button>
+          </div>
+        </div>
+
+        <div class="pf-bloco">
+          <h3>4. Destacar no cardápio</h3>
+          <div class="seg" id="prVitrine">
+            <button data-v="ofertas">Seção "Promoções" no topo</button>
+            <button data-v="nenhuma">Só o selo no produto</button>
+          </div>
+          <p class="hint" id="prVitrineAjuda"></p>
+          <label class="f">Texto do selo <small>(vazio = automático, ex.: -20%)</small><input type="text" id="prSelo" maxlength="24" placeholder="Ex.: Só hoje"></label>
+        </div>
+      </div>
+
+      <aside class="pf-side">
+        <div class="pf-resumo">
+          <div class="pf-status" id="prStatus"></div>
+          <label class="sw"><input type="checkbox" id="prAtiva"><span></span>Promoção ativa</label>
+          <h3>Resultado no cardápio</h3>
+          <div id="prPreview"></div>
+        </div>
+      </aside>
+      <p class="erro" id="prErro"></p>
+    </div>
+    <footer class="m-foot">
+      <button class="btn danger ghost" id="prExcluir"><span data-ico="trash"></span>Excluir</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" data-fechar>Cancelar</button>
+      <button class="btn accent" id="prSalvar"><span data-ico="check"></span>Salvar promoção</button>
+    </footer>
+  </section>
+
+  <div class="menu-mais" id="menuMais" role="menu" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="js/comum/promo.js?v=20261208a"></script>
+  <script src="js/comum/dados.js?v=20261208a"></script>
+  <script src="js/painel/mescla.js?v=20261208a"></script>
+  <script src="js/painel/acesso.js?v=20261208a"></script>
+  <script src="js/painel/admin.js?v=20261208a"></script>
+</body>
+</html>

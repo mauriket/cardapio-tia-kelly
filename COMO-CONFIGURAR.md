@@ -1,57 +1,42 @@
-# Cardápio Point da Tia Kelly: como funciona
+# Cardápio · Point da Tia Kelly
 
-- **Site:** `index.html`, que mostra o cardápio.
-- **Painel:** `admin.html`, onde você muda produtos, preços, promoções e rodapé.
-- **Dados:** `dados/cardapio.json`, o arquivo que o painel altera. Fica guardado no GitHub.
-- **Fotos novas:** vão para a pasta `img/produtos/`, enviadas pelo painel.
+- **Site:** https://mauriket.github.io/cardapio-tia-kelly/
+- **Painel:** https://mauriket.github.io/cardapio-tia-kelly/gestao-dkqfepqxutzm.html
+  (não tem link no site; guarde nos favoritos)
 
-Tudo fica no repositório **github.com/mauriket/cardapio-tia-kelly**.
+## Como funciona
 
----
+Tudo o que você mexe no painel fica guardado **só no seu aparelho** (rascunho)
+até clicar em **Publicar**. O número no botão mostra quantas alterações faltam publicar.
+Enquanto não publica, abra o cardápio no mesmo aparelho para ver a prévia (aparece uma
+faixa azul "Prévia do painel" em cima).
 
-## 1. Criar a chave de acesso do painel (uma vez só)
+No painel dá para:
 
-O painel precisa de uma "chave" do GitHub que só consegue mexer **neste** repositório.
+- **Produtos:** criar, editar, foto, preço, selo (Mais pedido / Novidade / Especial),
+  marcar esgotado, ocultar, duplicar, mudar a ordem.
+- **Promoções:** % de desconto, desconto em R$, preço promocional, leve X pague Y,
+  desconto na 2ª unidade. Vale para produtos escolhidos, uma categoria ou o cardápio inteiro,
+  com data, dias da semana e horário (ex.: só no almoço). Pode aparecer numa seção
+  "Promoções" no topo do cardápio.
+- **Categorias:** nome, subtítulo, destaque (moldura cobre), ordem.
+- **Site:** faixa de aviso no topo e textos do rodapé.
+- **Acesso e backup:** contas, baixar/importar backup, voltar para uma versão antiga.
 
-1. Entre em **github.com** → clique na sua foto (canto de cima) → **Settings**.
-2. No final do menu da esquerda: **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
-3. Preencha:
-   - **Token name:** `painel cardapio`
-   - **Expiration:** escolha **1 year** (ou **No expiration**)
-   - **Repository access:** **Only select repositories** → escolha `cardapio-tia-kelly`
-   - **Permissions** → **Repository permissions** → **Contents** → **Read and write**
-4. Clique em **Generate token** e **copie** a chave (começa com `github_pat_...`).
-   Ela só aparece uma vez: guarde num lugar seguro.
+## Ligar a publicação (uma vez só)
 
-> Essa chave é a "senha" do painel. **Não mande para ninguém** e não cole dentro de arquivos do site.
-> Se vazar, é só apagar a chave nessa mesma tela do GitHub e criar outra.
+1. No painel, vá em **Acesso e backup → Chave de publicação** e clique no link
+   para criar a chave no GitHub (já vem preenchida; só confirme em *Generate token*).
+2. Cole a chave no painel e clique em **Conectar**.
+3. Logo acima, crie sua **conta** (nome, e-mail e senha). A chave fica guardada
+   criptografada dentro da conta, no arquivo `acesso.json`.
 
-## 2. Entrar no painel
+A partir da primeira conta, o painel só abre com e-mail e senha.
+**Sem nenhuma conta, o painel abre livre** (qualquer um vê, mas só publica quem tem a chave).
 
-- Online: **https://mauriket.github.io/cardapio-tia-kelly/admin.html**
-- No computador: abra `admin.html` pelo **Go Live** do VS Code.
+## Mudar para a Cloudflare depois
 
-Cole a chave e clique em **Entrar**. Com "Lembrar neste aparelho" marcado, você não precisa colar de novo.
-
-## 3. O que dá para fazer
-
-| Aba | O que faz |
-|---|---|
-| **Produtos** | Criar, editar, excluir, ocultar ou mostrar, mudar a ordem (▲▼), trocar a foto, colocar selo (Mais pedido / Novidade / Especial), colocar em promoção |
-| **Categorias** | Criar, renomear, mudar subtítulo e ordem, ocultar, marcar destaque (moldura cobre), excluir |
-| **Promoções** | Faixa de aviso no topo do site (liga e desliga + texto) e produtos em promoção: criar, editar, encerrar. Promoção com data acaba sozinha |
-| **Rodapé** | Frase do rodapé e texto pequeno (créditos, endereço, horário...) |
-
-Cada vez que você salva, o painel grava no GitHub e o **site atualiza em cerca de 1 minuto**.
-
----
-
-## 4. Depois: passar para a Cloudflare
-
-1. **dash.cloudflare.com** → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Escolha o repositório `cardapio-tia-kelly`.
-3. **Build command:** deixe vazio. **Build output directory:** `/`
-4. **Save and Deploy**.
-
-Pronto: o site fica em `https://cardapio-tia-kelly.pages.dev` (dá para usar um domínio próprio depois).
-O painel continua funcionando igual: cada alteração feita nele publica o site sozinha na Cloudflare.
+Cloudflare Pages → *Create* → *Connect to Git* → escolha `cardapio-tia-kelly`,
+sem comando de build, pasta de saída `/`. O arquivo `_headers` já está pronto
+(esconde o painel do Google e evita cache velho do cardápio).
+O painel continua publicando no GitHub e a Cloudflare atualiza sozinha.

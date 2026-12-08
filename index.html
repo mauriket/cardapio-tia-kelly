@@ -259,6 +259,19 @@
   @keyframes brilhaFaixa{to{background-position:300% 0}}
   @keyframes pisca{50%{opacity:.25}}
 
+  /* esgotado: foto apagada, preço sem destaque */
+  .badge.off{color:#fecaca;background:rgba(127,29,29,.55);border:1px solid rgba(248,113,113,.45)}
+  .badge.off::before{background:#f87171;box-shadow:none}
+  .card.esgotado .media img,.card.esgotado .media .big{filter:grayscale(1) brightness(.55)}
+  .card.esgotado .price{opacity:.45}
+
+  /* aviso de prévia (só aparece para quem está editando no painel) */
+  .prev-banner{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;align-items:center;
+    padding:8px 14px;font:600 12.5px/1.4 Manrope,sans-serif;color:#dbe4ff;text-align:center;
+    background:rgba(30,46,120,.92);border-bottom:1px solid rgba(120,150,255,.35)}
+  .prev-banner b{font-family:Unbounded,sans-serif;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#fff}
+  .prev-banner a{color:#f6c49c;font-weight:700}
+
   /* especiais da tia: moldura cobre */
   .special{border-color:rgba(240,185,141,.32);
     background:linear-gradient(160deg,rgba(240,185,141,.14),rgba(240,185,141,.03) 45%,rgba(10,10,14,.35))}
@@ -387,45 +400,11 @@
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
 </button>
 
+<script src="data.js?v=20261208a"></script>
+<script src="js/comum/promo.js?v=20261208a"></script>
+<script src="js/comum/dados.js?v=20261208a"></script>
 <script>
 {
-/* ---------- CARDÁPIO RESERVA (aparece se dados/cardapio.json não carregar) ---------- */
-const RESERVA = [
-  { id:'salgados', nome:'Pastéis Salgados', sub:'Massa crocante, recheio generoso', itens:[
-    { n:'Carne', foto:'img/fotos/cesta.jpg', d:'Carne moída temperada com cebola e cheiro-verde.', p:8, tag:'hot' },
-    { n:'Queijo', foto:'img/fotos/close.jpg', d:'Muçarela derretendo de verdade.', p:8 },
-    { n:'Frango com Catupiry', foto:'img/fotos/prato.jpg', d:'Frango desfiado bem temperado e Catupiry cremoso.', p:9.5, tag:'hot' },
-    { n:'Pizza', foto:'img/fotos/tabua.jpg', d:'Muçarela, presunto, tomate e orégano.', p:9 },
-    { n:'Calabresa com Queijo', foto:'img/fotos/fileira.jpg', d:'Calabresa acebolada com muçarela.', p:9.5 },
-    { n:'Palmito', foto:'img/fotos/tabua3.jpg', d:'Palmito refogado com molho de tomate e azeitona.', p:10 },
-    { n:'Bauru', foto:'img/fotos/tabua2.jpg', d:'Presunto, muçarela, tomate e orégano.', p:9.5 },
-    { n:'Camarão', foto:'img/fotos/fritos.jpg', d:'Camarão ao molho com Catupiry.', p:14, tag:'new' },
-  ]},
-  { id:'especiais', nome:'Especiais da Tia', sub:'Os campeões da casa', special:true, itens:[
-    { n:'Pastel da Tia Kelly', foto:'img/fotos/saquinho.jpg', d:'Carne, queijo, ovo, bacon e milho. O mais pedido!', p:15, tag:'chef' },
-    { n:'Brasileirão', foto:'img/fotos/aberto.jpg', d:'Frango, Catupiry, milho, bacon e batata palha.', p:14, tag:'chef' },
-    { n:'Costela com Cheddar', foto:'img/fotos/close.jpg', d:'Costela desfiada no bafo com cheddar cremoso.', p:16, tag:'new' },
-    { n:'Carne Seca com Abóbora', foto:'img/fotos/tabua.jpg', d:'Carne seca acebolada com purê de abóbora e queijo.', p:16 },
-  ]},
-  { id:'doces', nome:'Pastéis Doces', sub:'Pra fechar com chave de ouro', itens:[
-    { n:'Chocolate', foto:'img/fotos/tabua2.jpg', d:'Chocolate ao leite cremoso.', p:9 },
-    { n:'Romeu e Julieta', foto:'img/fotos/tabua3.jpg', d:'Goiabada com queijo minas.', p:9 },
-    { n:'Banana com Canela', foto:'img/fotos/prato.jpg', d:'Banana, açúcar e canela. Clássico de feira.', p:8 },
-    { n:'Nutella com Morango', foto:'img/fotos/saquinho.jpg', d:'Nutella e morangos frescos.', p:14, tag:'hot' },
-  ]},
-  { id:'bebidas', nome:'Bebidas', sub:'Geladinhas', itens:[
-    { n:'Caldo de Cana 300ml', d:'Moído na hora. Puro ou com limão.', p:7, e:'🥤', tag:'hot' },
-    { n:'Caldo de Cana 500ml', d:'Moído na hora. Puro ou com limão.', p:10, e:'🧃' },
-    { n:'Refrigerante Lata', d:'Coca, Guaraná, Fanta ou Sprite.', p:6, e:'🥫' },
-    { n:'Suco Natural', d:'Laranja, maracujá ou abacaxi com hortelã.', p:8, e:'🍊' },
-  ]},
-  { id:'combos', nome:'Combos', sub:'Mais pastel, menos gasto', itens:[
-    { n:'Combo Feira', foto:'img/fotos/cesta.jpg', d:'1 pastel salgado (carne ou queijo) + caldo de cana 300ml.', p:13, old:15, tag:'hot' },
-    { n:'Combo Família', foto:'img/fotos/fileira.jpg', d:'4 pastéis salgados à escolha + 2 refrigerantes lata.', p:42, old:50 },
-    { n:'Combo Doce Final', foto:'img/fotos/tabua.jpg', d:'1 salgado + 1 doce + suco natural.', p:23, old:26, tag:'new' },
-  ]},
-];
-
 /* ---------- MINI PASTÉIS CAINDO NO FUNDO ---------- */
 const fx = document.querySelector('.fx');
 const rnd = (a,b)=>a+Math.random()*(b-a);
@@ -441,79 +420,105 @@ for(let k=0, qtd = innerWidth < 600 ? 14 : 24; k<qtd; k++){
 /* ---------- AJUDANTES ---------- */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = v => Number(v).toFixed(2).replace('.', ',');
-const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-const tagTxt = { hot:'Mais pedido', new:'Novidade', chef:'Especial', promo:'Promoção' };
 const tabs = document.getElementById('tabs');
 const ink = document.getElementById('ink');
 const menu = document.getElementById('menu');
 const navbar = document.getElementById('navbar');
 const up = document.getElementById('up');
+const REPO = { owner:'mauriket', repo:'cardapio-tia-kelly', branch:'main' };
+const parseDataJs = t => JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
 
-/* ---------- LÊ O CARDÁPIO (dados/cardapio.json, editado pelo painel) ---------- */
+/* ---------- LÊ O CARDÁPIO (data.js, publicado pelo painel) ----------
+   1) API do GitHub: pega a versão recém-publicada na hora
+   2) raw.githubusercontent: reserva se a API estiver no limite
+   3) data.js que veio junto com a página */
 async function carregar(){
-  const r = await fetch('dados/cardapio.json?v=' + Date.now(), { cache:'no-store' });
-  if(!r.ok) throw new Error('cardapio.json ' + r.status);
-  const dados = await r.json();
-  const dia = hoje();
-  const menu = (dados.categorias||[]).filter(c=>c.ativo!==false).map(c=>({
-    id:c.id, nome:c.nome, sub:c.subtitulo, special:c.destaque,
-    itens:(c.produtos||[]).filter(p=>p.ativo!==false).map(p=>{
-      const preco = Number(p.preco), promo = p.preco_promo==null ? null : Number(p.preco_promo);
-      const emPromo = promo!=null && promo < preco && (!p.promo_ate || p.promo_ate >= dia);
-      return { n:p.nome, d:p.descricao, foto:p.foto, e:p.emoji,
-        p: emPromo ? promo : preco, old: emPromo ? preco : null,
-        tag: p.selo || (emPromo ? 'promo' : null) };
-    }),
-  })).filter(s=>s.itens.length);
-  return { menu, cfg: dados.config || null };
+  const tentativas = [
+    () => fetch(`https://api.github.com/repos/${REPO.owner}/${REPO.repo}/contents/data.js?ref=${REPO.branch}&t=${Date.now()}`, { headers:{ Accept:'application/vnd.github.raw' }, cache:'no-store' }),
+    () => fetch(`https://raw.githubusercontent.com/${REPO.owner}/${REPO.repo}/${REPO.branch}/data.js?t=${Date.now()}`, { cache:'no-store' }),
+  ];
+  if (/^(localhost|127\.|\[::1\]|$)/.test(location.hostname) || location.protocol === 'file:') tentativas.length = 0;
+  for (const t of tentativas){
+    try { const r = await t(); if (r.ok) return Cardapio.normalizar(parseDataJs(await r.text())); } catch {}
+  }
+  return window.DADOS ? Cardapio.normalizar(JSON.parse(JSON.stringify(window.DADOS))) : null;
+}
+
+/* Prévia: quem tem alterações não publicadas no painel (neste aparelho) vê elas aqui */
+function rascunho(){
+  try {
+    const r = JSON.parse(localStorage.getItem('tiakelly_admin_rascunho') || 'null');
+    if (r && r.dados && r.base && JSON.stringify(Cardapio.normalizar(r.dados)) !== r.base) return r;
+  } catch {}
+  return null;
 }
 
 /* ---------- MONTA A PÁGINA ---------- */
-function montar(MENU, cfg){
-  if(cfg){
-    document.getElementById('rodape-texto').textContent = cfg.rodape_texto || '';
-    document.getElementById('rodape-creditos').textContent = cfg.rodape_creditos || '';
-    const aviso = document.getElementById('aviso');
-    if(cfg.aviso_ativo && cfg.aviso_texto){ aviso.querySelector('span').textContent = cfg.aviso_texto; aviso.hidden = false; }
-  }
+function card(p, D, especial, fotos){
+  const v = Promo.vitrine(p, D.promocoes);
+  const emPromo = v.preco < v.cheio - 0.001;
+  const foto = p.imagem ? (fotos[p.imagem] || p.imagem) : '';
+  const media = foto
+    ? `<div class="media"><img src="${esc(foto)}" alt="${esc(p.nome)}" loading="lazy"></div>`
+    : `<div class="media orb"><span class="big">${esc(p.emoji || '🥟')}</span></div>`;
+  let badge = '';
+  if (p.esgotado) badge = `<span class="badge off">Esgotado hoje</span>`;
+  else if (v.selos.length) badge = `<span class="badge promo">${esc(v.selos[0])}</span>`;
+  else if (p.selo && Cardapio.SELOS[p.selo]) badge = `<span class="badge ${p.selo}">${Cardapio.SELOS[p.selo]}</span>`;
+  const save = emPromo && !p.esgotado ? `<span class="save">Economize R$ ${money(v.cheio - v.preco)}</span>` : '';
+  return `
+  <article class="card${especial?' special':''}${p.esgotado?' esgotado':''}" data-name="${esc((p.nome+' '+(p.descricao||'')).toLowerCase())}">
+    ${badge}
+    ${media}
+    <div class="body">
+      <h3>${esc(p.nome)}</h3>
+      <p>${esc(p.descricao)}</p>
+      <div class="price-row">
+        <div>
+          ${emPromo?`<span class="old">R$ ${money(v.cheio)}</span>`:''}
+          <span class="price copper"><small>R$</small>${money(v.preco)}</span>
+        </div>
+        ${save}
+      </div>
+    </div>
+  </article>`;
+}
+
+function montar(D, fotos = {}){
+  const L = D.loja;
+  document.getElementById('rodape-texto').textContent = L.rodapeTexto || '';
+  document.getElementById('rodape-creditos').textContent = L.rodapeCreditos || '';
+  const aviso = document.getElementById('aviso');
+  aviso.hidden = !(L.aviso.ativo && L.aviso.texto);
+  aviso.querySelector('span').textContent = L.aviso.texto || '';
+
+  const visiveis = D.produtos.filter(p => p.ativo !== false && D.categorias.includes(p.categoria));
+  const secoes = [];
+  // Promoções em destaque (as que pedem a seção no topo)
+  const emOferta = visiveis.filter(p => !p.esgotado && Promo.ativasDo(p, D.promocoes).some(pr => pr.vitrine && pr.vitrine !== 'nenhuma'));
+  if (emOferta.length) secoes.push({ id:'promocoes', nome:'Promoções', sub:'Só por tempo limitado', especial:true, itens:emOferta });
+  D.categorias.forEach((c,i) => {
+    const itens = visiveis.filter(p => p.categoria === c);
+    const info = D.categoriasInfo[c] || {};
+    if (itens.length) secoes.push({ id:'cat-'+i, nome:c, sub:info.sub, especial:!!info.destaque, itens });
+  });
 
   tabs.querySelectorAll('.tab').forEach(t=>t.remove());
   menu.innerHTML = '';
-  MENU.forEach((sec,si)=>{
+  secoes.forEach((sec,si)=>{
     tabs.insertAdjacentHTML('beforeend',
-      `<button class="tab${si?'':' active'}" data-go="${esc(sec.id)}">${esc(sec.nome)}<em>${sec.itens.length}</em></button>`);
-    const cards = sec.itens.map(it=>{
-      const media = it.foto
-        ? `<div class="media"><img src="${esc(it.foto)}" alt="${esc(it.n)}" loading="lazy"></div>`
-        : `<div class="media orb"><span class="big">${esc(it.e || '🥟')}</span></div>`;
-      const save = it.old ? `<span class="save">Economize R$ ${money(it.old-it.p)}</span>` : '';
-      return `
-      <article class="card${sec.special?' special':''}" data-name="${esc((it.n+' '+(it.d||'')).toLowerCase())}">
-        ${it.tag && tagTxt[it.tag] ? `<span class="badge ${it.tag}">${tagTxt[it.tag]}</span>` : ''}
-        ${media}
-        <div class="body">
-          <h3>${esc(it.n)}</h3>
-          <p>${esc(it.d)}</p>
-          <div class="price-row">
-            <div>
-              ${it.old?`<span class="old">R$ ${money(it.old)}</span>`:''}
-              <span class="price copper"><small>R$</small>${money(it.p)}</span>
-            </div>
-            ${save}
-          </div>
-        </div>
-      </article>`;
-    }).join('');
+      `<button class="tab${si?'':' active'}" data-go="${sec.id}">${esc(sec.nome)}<em>${sec.itens.length}</em></button>`);
     menu.insertAdjacentHTML('beforeend', `
-      <section id="${esc(sec.id)}">
+      <section id="${sec.id}">
         <div class="sec-head">
           <span class="sec-num">${String(si+1).padStart(2,'0')}</span>
           <div class="sec-title"><h2>${esc(sec.nome)}</h2>${sec.sub?`<p>${esc(sec.sub)}</p>`:''}</div>
           <span class="sec-count">${sec.itens.length} ${sec.itens.length===1?'item':'itens'}</span>
         </div>
-        <div class="grid">${cards}</div>
+        <div class="grid">${sec.itens.map(p=>card(p, D, sec.especial, fotos)).join('')}</div>
       </section>`);
   });
+  document.getElementById('empty').classList.toggle('on', !secoes.length);
 
   document.querySelectorAll('.card').forEach(c=>cardObs.observe(c));
   document.querySelectorAll('section').forEach(s=>secObs.observe(s));
@@ -603,9 +608,19 @@ logo.addEventListener('click', ()=>{ logo.classList.remove('mexe'); void logo.of
 logo.addEventListener('animationend', ()=>logo.classList.remove('mexe'));
 
 /* ---------- INÍCIO ---------- */
-carregar()
-  .then(r => r && r.menu.length ? montar(r.menu, r.cfg) : montar(RESERVA, r && r.cfg))
-  .catch(err => { console.warn('Não consegui ler dados/cardapio.json, usando cardápio reserva:', err); montar(RESERVA, null); });
+const prev = rascunho();
+if (prev){
+  const f = document.createElement("div");
+  f.className = "prev-banner";
+  f.innerHTML = "<b>Prévia do painel</b> Você está vendo alterações que ainda não foram publicadas. <a href=\"gestao-dkqfepqxutzm.html\">Voltar ao painel</a>";
+  document.body.prepend(f);
+  montar(Cardapio.normalizar(prev.dados), prev.pendentes || {});
+} else {
+  // mostra na hora o que veio junto com a página e troca se o GitHub tiver algo mais novo
+  let atual = window.DADOS ? JSON.stringify(Cardapio.normalizar(JSON.parse(JSON.stringify(window.DADOS)))) : "";
+  if (atual) montar(JSON.parse(atual));
+  carregar().then(D => { if (D && JSON.stringify(D) !== atual){ atual = JSON.stringify(D); montar(D); } });
+}
 }
 </script>
 </body>

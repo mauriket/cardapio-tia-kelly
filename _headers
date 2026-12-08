@@ -1,0 +1,12 @@
+/gestao-*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-cache
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+
+/acesso.json
+  X-Robots-Tag: noindex
+  Cache-Control: no-cache
+
+/data.js
+  Cache-Control: no-cache
