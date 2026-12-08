@@ -133,22 +133,25 @@
 <body>
 
 <!-- ================= LOGIN ================= -->
-<section class="login" id="tela-login" hidden>
-  <form id="form-login">
-    <img src="img/logo.png" alt="Point da Tia Kelly Lanches">
-    <h1>Painel do cardápio</h1>
+<dialog id="d-login">
+  <form method="dialog" id="form-login">
+    <h3>Chave para salvar</h3>
+    <p class="hint" style="font-size:13px">Dá para ver tudo sem chave. Para <b>salvar</b> as alterações no site, cole a chave do GitHub.</p>
     <label class="f">Chave de acesso do GitHub
       <input type="password" id="l-token" autocomplete="current-password" required placeholder="github_pat_...">
       <span class="hint">Como criar a chave: veja o arquivo COMO-CONFIGURAR.md</span>
     </label>
     <label class="check"><input type="checkbox" id="l-lembrar" checked> Lembrar neste aparelho</label>
-    <button class="btn main" type="submit" id="l-btn">Entrar</button>
     <p class="erro" id="l-erro"></p>
+    <div class="modal-acts">
+      <button type="button" class="btn" data-fechar>Agora não</button>
+      <button class="btn main" type="submit" id="l-btn">Usar chave</button>
+    </div>
   </form>
-</section>
+</dialog>
 
 <!-- ================= PAINEL ================= -->
-<div id="tela-painel" hidden>
+<div id="tela-painel">
   <header class="top">
     <div class="top-in">
       <img src="img/logo.png" alt="">
@@ -156,7 +159,7 @@
       <div class="who">
         <span id="quem"></span>
         <a class="btn small" href="index.html" target="_blank" rel="noopener">Ver site</a>
-        <button class="btn small" id="sair">Sair</button>
+        <button class="btn small" id="sair">Entrar com chave</button>
       </div>
     </div>
     <nav class="menu-tabs" id="abas">
@@ -340,7 +343,7 @@ try { token = localStorage.getItem('tk_token') || sessionStorage.getItem('tk_tok
 async function gh(path, opts = {}){
   const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, {
     ...opts,
-    headers:{ Accept:'application/vnd.github+json', Authorization:`Bearer ${token}`, 'X-GitHub-Api-Version':'2022-11-28', ...(opts.body?{'Content-Type':'application/json'}:{}) },
+    headers:{ Accept:'application/vnd.github+json', ...(token?{Authorization:`Bearer ${token}`}:{}), 'X-GitHub-Api-Version':'2022-11-28', ...(opts.body?{'Content-Type':'application/json'}:{}) },
   });
   if(!r.ok){
     let msg = r.status; try { msg = (await r.json()).message || msg; } catch(e) {}
@@ -359,16 +362,30 @@ let data = null, sha = null;
 let editProd = null, editCat = null, fotoNova = null, fotoRemover = false;
 
 async function lerDados(){
-  const r = await gh(`contents/${ARQ}?ref=${BRANCH}&t=${Date.now()}`);
-  sha = r.sha;
-  data = JSON.parse(deB64(r.content));
+  try{
+    const r = await gh(`contents/${ARQ}?ref=${BRANCH}&t=${Date.now()}`);
+    sha = r.sha;
+    data = JSON.parse(deB64(r.content));
+  }catch(err){
+    if(token) throw err;
+    // sem chave e com o GitHub limitando: lê a cópia publicada do site
+    const r = await fetch(ARQ + '?v=' + Date.now(), { cache:'no-store' });
+    if(!r.ok) throw err;
+    sha = null; data = await r.json();
+  }
   data.config = data.config || {};
   data.categorias = data.categorias || [];
   data.categorias.forEach(c => c.produtos = c.produtos || []);
 }
 
 /* toda alteração passa por aqui: muda uma cópia, grava no GitHub e só então aceita */
+function pedirChave(){
+  $('l-erro').textContent = '';
+  $('d-login').showModal();
+  toast('Para salvar no site é preciso a chave do GitHub.', true);
+}
 async function gravar(mudar, mensagem, okMsg){
+  if(!token){ pedirChave(); return false; }
   const novo = structuredClone(data);
   if(mudar(novo) === false) return false;
   ocupado(true);
@@ -390,37 +407,50 @@ async function gravar(mudar, mensagem, okMsg){
   }finally{ ocupado(false); }
 }
 
-/* ---------- LOGIN ---------- */
-async function iniciar(){
-  if(!token){ $('tela-login').hidden = false; $('tela-painel').hidden = true; return; }
-  try{
-    const repo = await gh('');
-    if(!repo.permissions || !repo.permissions.push) throw Object.assign(new Error('sem permissão'), { status:403 });
-    await lerDados();
-  }catch(err){
-    sair(false);
-    $('l-erro').textContent = err.status === 401 ? 'Chave inválida ou vencida.' :
-      (err.status === 403 || err.status === 404) ? 'Essa chave não tem permissão de escrita no repositório ' + REPO + '.' :
-      'Não consegui conectar: ' + err.message;
-    return;
-  }
-  $('quem').textContent = REPO;
-  $('tela-login').hidden = true; $('tela-painel').hidden = false;
-  desenharTudo();
+/* ---------- ENTRADA: abre sem chave (só ver); a chave só é pedida para salvar ---------- */
+function mostrarModo(){
+  $('quem').textContent = token ? 'Pode salvar' : 'Só visualização';
+  $('sair').textContent = token ? 'Sair' : 'Entrar com chave';
 }
-function sair(recarregar = true){
+async function validarChave(){
+  const repo = await gh('');
+  if(!repo.permissions || !repo.permissions.push) throw Object.assign(new Error('sem permissão'), { status:403 });
+}
+const erroChave = err => err.status === 401 ? 'Chave inválida ou vencida.' :
+  (err.status === 403 || err.status === 404) ? 'Essa chave não tem permissão de escrita no repositório ' + REPO + '.' :
+  'Não consegui conectar: ' + err.message;
+function esquecerChave(){
   token = null;
   try { localStorage.removeItem('tk_token'); sessionStorage.removeItem('tk_token'); } catch(e) {}
-  if(recarregar) location.reload(); else { $('tela-login').hidden = false; $('tela-painel').hidden = true; }
 }
-$('form-login').addEventListener('submit', e=>{
+async function iniciar(){
+  if(token){
+    try{ await validarChave(); }
+    catch(err){ esquecerChave(); toast(erroChave(err) + ' Abrindo só para ver.', true); }
+  }
+  mostrarModo();
+  try{ await lerDados(); }
+  catch(err){ $('p-lista').innerHTML = '<div class="vazio">Não consegui carregar o cardápio: ' + esc(err.message) + '</div>'; return; }
+  desenharTudo();
+}
+$('sair').addEventListener('click', ()=>{
+  if(token){ esquecerChave(); mostrarModo(); toast('Chave removida deste aparelho.'); }
+  else pedirChave();
+});
+$('form-login').addEventListener('submit', async e=>{
   e.preventDefault();
   $('l-erro').textContent = '';
   token = $('l-token').value.trim();
-  try { ($('l-lembrar').checked ? localStorage : sessionStorage).setItem('tk_token', token); } catch(e) {}
-  iniciar();
+  $('l-btn').disabled = true;
+  try{
+    await validarChave();
+    try { ($('l-lembrar').checked ? localStorage : sessionStorage).setItem('tk_token', token); } catch(e) {}
+    await lerDados(); desenharTudo(); mostrarModo();
+    $('d-login').close(); $('l-token').value = '';
+    toast('Chave aceita! Agora é só salvar.');
+  }catch(err){ token = null; $('l-erro').textContent = erroChave(err); }
+  $('l-btn').disabled = false;
 });
-$('sair').addEventListener('click', ()=>sair(true));
 
 /* ---------- AJUDANTES DE DADOS ---------- */
 const todos = () => data.categorias.flatMap(c => c.produtos.map(p => ({ p, c })));
@@ -587,6 +617,7 @@ $('f-prod').addEventListener('submit', async e=>{
   if(!$('fp-preco').value || preco < 0) return erro('Coloque um preço válido.');
   if(promoOn && (!$('fp-ppreco').value || ppreco >= preco)) return erro('O preço promocional precisa ser menor que o preço normal.');
 
+  if(!token){ pedirChave(); return; }
   const antiga = editProd?.foto || null;
   let foto = antiga;
   if(fotoNova){
