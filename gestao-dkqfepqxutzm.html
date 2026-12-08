@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/painel.css?v=20261208b">
-  <script src="js/painel/tema.js?v=20261208b"></script>
+  <link rel="stylesheet" href="css/painel.css?v=20261208c">
+  <script src="js/painel/tema.js?v=20261208c"></script>
 </head>
 <body>
   <!-- ===== Login ===== -->
@@ -82,26 +82,35 @@
     <!-- ===== VISÃO GERAL ===== -->
     <section class="tab" id="tab-inicio">
       <div id="inicioPub"></div>
+      <div class="e-filtro card">
+        <div class="chips" id="ePresets" role="group" aria-label="Período"></div>
+        <div class="e-datas" id="eDatas" hidden>
+          <label class="f">De<input type="date" id="eIni"></label>
+          <label class="f">Até<input type="date" id="eFim"></label>
+          <button class="btn accent" id="eAplicar" type="button">Ver período</button>
+        </div>
+        <p class="help e-aviso" id="eAviso" hidden></p>
+      </div>
       <div class="grid-est">
         <article class="card span-2">
-          <header><div><h2>Pessoas que abriram o cardápio</h2><small class="help" id="eSub">Últimos 14 dias</small></div>
+          <header><div><h2>Pessoas que abriram o cardápio</h2><small class="help" id="eSub">Últimos 30 dias</small></div>
             <button class="circ sm" id="eAtualizar" title="Atualizar números"><span data-ico="clock"></span></button></header>
           <div class="barras" id="eDias"></div>
         </article>
         <article class="card">
-          <header><div><h2>Sabores mais clicados</h2><small class="help">Este mês</small></div></header>
+          <header><div><h2>Sabores mais clicados</h2><small class="help e-mes">Este mês</small></div></header>
           <div class="ranking" id="eProdutos"></div>
         </article>
         <article class="card">
-          <header><div><h2>Categorias mais abertas</h2><small class="help">Este mês</small></div></header>
+          <header><div><h2>Categorias mais abertas</h2><small class="help e-mes">Este mês</small></div></header>
           <div class="ranking" id="eCategorias"></div>
         </article>
         <article class="card">
-          <header><div><h2>Horário de movimento</h2><small class="help">Este mês, horário de Brasília</small></div></header>
+          <header><div><h2>Horário de movimento</h2><small class="help"><span class="e-mes">Este mês</span> · horário de Brasília</small></div></header>
           <div class="barras baixas" id="eHorarios"></div>
         </article>
         <article class="card">
-          <header><div><h2>Como acessam</h2><small class="help">Este mês</small></div></header>
+          <header><div><h2>Como acessam</h2><small class="help e-mes">Este mês</small></div></header>
           <div id="eAparelhos"></div>
         </article>
       </div>
@@ -359,11 +368,11 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data.js"></script>
-  <script src="js/comum/promo.js?v=20261208b"></script>
-  <script src="js/comum/dados.js?v=20261208b"></script>
-  <script src="js/comum/estatisticas.js?v=20261208b"></script>
-  <script src="js/painel/mescla.js?v=20261208b"></script>
-  <script src="js/painel/acesso.js?v=20261208b"></script>
-  <script src="js/painel/admin.js?v=20261208b"></script>
+  <script src="js/comum/promo.js?v=20261208c"></script>
+  <script src="js/comum/dados.js?v=20261208c"></script>
+  <script src="js/comum/estatisticas.js?v=20261208c"></script>
+  <script src="js/painel/mescla.js?v=20261208c"></script>
+  <script src="js/painel/acesso.js?v=20261208c"></script>
+  <script src="js/painel/admin.js?v=20261208c"></script>
 </body>
 </html>

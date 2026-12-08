@@ -852,3 +852,14 @@ html.com-login body > :not(.login) { visibility: hidden; }
 .e-extra { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 .e-extra span { display: inline-flex; align-items: center; gap: 8px; }
 .e-extra b { color: var(--text); font-size: 16px; }
+
+/* filtro de período da visão geral */
+.e-filtro { display: grid; gap: 10px; padding: 12px 14px; margin-bottom: var(--gap); }
+.e-filtro .chips { margin: 0; }
+.e-datas { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.e-datas[hidden] { display: none; }
+.e-datas .f { margin: 0; flex: 0 1 180px; }
+.e-aviso { margin: 0; font-size: 12.5px; }
+.e-aviso[hidden] { display: none; }
+.barras.densa { gap: 2px; }
+.barras.densa .b em { display: none; }

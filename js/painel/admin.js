@@ -289,13 +289,7 @@ window.Motion = (() => {
     const P = dados.produtos, PR = dados.promocoes;
     const ativas = PR.filter((p) => Promo.status(p) === "ativa").length;
     const mapa = {
-      inicio: (() => {
-        if (!E) return [];
-        const hoje = E.dia(), sete = diasRecentes(7).map((d) => E.dia(d));
-        const q = (k) => (val(k) == null ? "…" : fmtNum(val(k)));
-        const s7 = sete.some((d) => val(E.chave.pessoas(d)) == null) ? "…" : fmtNum(sete.reduce((s, d) => s + val(E.chave.pessoas(d)), 0));
-        return [["eye", "Pessoas hoje", q(E.chave.pessoas(hoje))], ["arrow", "Visitas hoje", q(E.chave.visitas(hoje))], ["calendar", "Pessoas em 7 dias", s7]];
-      })(),
+      inicio: kpisEst(),
       produtos: [["box", "Cadastrados", P.length], ["eye", "Visíveis", P.filter((p) => p.ativo !== false).length], ["ban", "Esgotados", P.filter((p) => p.esgotado).length]],
       promocoes: [["percent", "Ativas agora", ativas], ["calendar", "Agendadas", PR.filter((p) => ["agendada", "foraHorario"].includes(Promo.status(p))).length], ["tag", "Total", PR.length]],
       categorias: [["layers", "Categorias", dados.categorias.length], ["box", "Produtos", P.length]],
@@ -353,38 +347,81 @@ window.Motion = (() => {
 
   const E = window.Estatisticas;
   try { localStorage.setItem("tiakelly_nao_contar", "1"); } catch {}   // quem administra não entra na conta
-  const LS_EST = "tiakelly_admin_estat";
-  const DIAS_GRAF = 14;
-  let est = store.get(LS_EST, { em: 0, v: {} }), estCarregando = false, estErro = "";
-  const diasRecentes = (q) => Array.from({ length: q }, (_, i) => new Date(Date.now() - (q - 1 - i) * 864e5));
-  const fmtDiaSemana = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "2-digit" });
-  const fmtNum = (x) => Number(x || 0).toLocaleString("pt-BR");
+  const LS_EST = "tiakelly_admin_estat2", LS_FAIXA = "tiakelly_admin_faixa";
+  const INICIO_CONTAGEM = "2026-12-08";      // dia em que o site começou a contar
+  const MAX_DIAS = 92;
   const CAT_PROMO = "Promoções";
+  const fmtNum = (x) => Number(x || 0).toLocaleString("pt-BR");
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+  // Datas como texto "AAAA-MM-DD" (dia de Brasília); contas feitas em UTC ao meio-dia
+  const hojeIso = () => { const d = E.dia(); return `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`; };
+  const somaDias = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  const entre = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+  const isoBR = (iso) => iso.slice(8) + "/" + iso.slice(5, 7);
+  const PRESETS = {
+    hoje: { txt: "Hoje", f: (h) => [h, h] },
+    d7: { txt: "7 dias", f: (h) => [somaDias(h, -6), h] },
+    d14: { txt: "14 dias", f: (h) => [somaDias(h, -13), h] },
+    d30: { txt: "30 dias", f: (h) => [somaDias(h, -29), h] },
+    mes: { txt: "Este mês", f: (h) => [h.slice(0, 8) + "01", h] },
+    mesPassado: { txt: "Mês passado", f: (h) => { const fim = somaDias(h.slice(0, 8) + "01", -1); return [fim.slice(0, 8) + "01", fim]; } },
+    datas: { txt: "Escolher datas" },
+  };
+  let faixa = store.get(LS_FAIXA, null);
+  if (!faixa || !PRESETS[faixa.p]) faixa = { p: "d30" };
+  function intervalo() {
+    const h = hojeIso();
+    let [ini, fim] = faixa.p === "datas" && faixa.ini && faixa.fim ? [faixa.ini, faixa.fim] : PRESETS[faixa.p === "datas" ? "d30" : faixa.p].f(h);
+    if (fim > h) fim = h;
+    if (ini > fim) ini = fim;
+    return { ini, fim, recorte: ini < INICIO_CONTAGEM };
+  }
+  function diasDoIntervalo() {
+    const { ini, fim } = intervalo(), out = [];
+    for (let d = ini; d <= fim && out.length < MAX_DIAS; d = somaDias(d, 1)) out.push(d);
+    return out;
+  }
+
+  // Cache: dias e meses que já passaram não mudam mais, então ficam guardados de vez
+  let est = store.get(LS_EST, { v: {}, em: {} }), estCarregando = false, estErro = "", estEm = 0;
+  const finalizado = (k) => {
+    const m = k.match(/-(\d{8})$/) || k.match(/^[a-z]-(\d{6})(?:-|$)/);
+    if (!m) return false;
+    return m[1].length === 8 ? m[1] < E.dia() : m[1] < E.mes();
+  };
+  const val = (k) => est.v[k];
 
   function chavesEst() {
-    const m = E.mes(), k = E.chave, ds = diasRecentes(DIAS_GRAF).map((d) => E.dia(d)).reverse(); // hoje primeiro
+    const k = E.chave, dias = diasDoIntervalo().filter((d) => d >= INICIO_CONTAGEM).map((d) => d.replace(/-/g, ""));
+    const meses = [...new Set(dias.map((d) => d.slice(0, 6)))];
     const lista = [];
-    ds.forEach((d) => lista.push(k.pessoas(d), k.visitas(d)));
-    E.PERIODOS.forEach((_, i) => lista.push(k.periodo(m, i)));
-    lista.push(k.aparelho(m, "cel"), k.aparelho(m, "pc"), k.buscas(m));
-    dados.produtos.filter((p) => p.ativo !== false).forEach((p) => lista.push(k.produto(m, p.id)));
-    [CAT_PROMO, ...dados.categorias].forEach((c) => lista.push(k.categoria(m, c)));
-    return lista;
+    [...dias].reverse().forEach((d) => lista.push(k.pessoas(d), k.visitas(d)));     // dias mais recentes primeiro
+    for (const m of meses) {
+      E.PERIODOS.forEach((_, i) => lista.push(k.periodo(m, i)));
+      lista.push(k.aparelho(m, "cel"), k.aparelho(m, "pc"), k.buscas(m));
+      dados.produtos.filter((p) => p.ativo !== false).forEach((p) => lista.push(k.produto(m, p.id)));
+      [CAT_PROMO, ...dados.categorias].forEach((c) => lista.push(k.categoria(m, c)));
+    }
+    return { lista, dias, meses };
   }
-  const val = (k) => est.v[k];
-  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // O serviço aceita ~30 leituras a cada 10 s: lê em lotes e mostra conforme chega
+  let estSeq = 0;
   async function carregarEst(forcar) {
-    if (estCarregando || !E) return;
-    const chaves = chavesEst();
-    if (!forcar && Date.now() - est.em < 3 * 60e3 && chaves.every((k) => k in est.v)) return;
+    if (!E) return;
+    const seq = ++estSeq;
+    const { lista } = chavesEst();
+    const faltam = lista.filter((k) => !(k in est.v) || (!finalizado(k) && (forcar || Date.now() - (est.em[k] || 0) > 3 * 60e3)));
+    if (!faltam.length) { estEm = Math.max(...lista.map((k) => est.em[k] || 0), 0); renderEst(); return; }
     estCarregando = true; estErro = ""; renderEst();
     let janela = Date.now(), usados = 0;
-    const novo = {};
     try {
-      for (let i = 0; i < chaves.length; i += 4) {
-        const parte = chaves.slice(i, i + 4);
+      for (let i = 0; i < faltam.length; i += 4) {
+        if (seq !== estSeq) return;                         // trocou o período no meio: para esta leitura
+        const parte = faltam.slice(i, i + 4);
         if (usados + parte.length > 27) { await espera(Math.max(0, 10500 - (Date.now() - janela))); janela = Date.now(); usados = 0; }
         usados += parte.length;
         const vals = await Promise.all(parte.map(async (k) => {
@@ -394,17 +431,28 @@ window.Motion = (() => {
           }
           throw new Error("limite");
         }));
-        parte.forEach((k, j) => { novo[k] = vals[j]; est.v[k] = vals[j]; });
-        if (abaAtual === "inicio") { renderEst(); renderKpis(); }
+        const agora = Date.now();
+        parte.forEach((k, j) => { est.v[k] = vals[j]; est.em[k] = agora; });
+        store.set(LS_EST, est);
+        if (abaAtual === "inicio" && seq === estSeq) { renderEst(); renderKpis(); }
       }
-      est = { em: Date.now(), v: novo };
-      store.set(LS_EST, est);
+      estEm = Date.now();
     } catch {
-      estErro = "Não deu para carregar os números agora. Tente de novo em alguns minutos.";
+      if (seq === estSeq) estErro = "Não deu para carregar os números agora. Tente de novo em alguns minutos.";
     } finally {
-      estCarregando = false;
-      if (abaAtual === "inicio") { renderEst(); renderKpis(); }
+      if (seq === estSeq) { estCarregando = false; if (abaAtual === "inicio") { renderEst(); renderKpis(); } }
     }
+  }
+
+  // KPIs da visão geral (somam o período escolhido)
+  function kpisEst() {
+    if (!E) return [];
+    const { dias } = chavesEst();
+    const soma = (f) => (dias.some((d) => val(f(d)) == null) ? null : dias.reduce((s, d) => s + val(f(d)), 0));
+    const p = soma(E.chave.pessoas), v = soma(E.chave.visitas);
+    const q = (x) => (x == null ? "…" : fmtNum(x));
+    const media = p == null ? "…" : dias.length ? (p / dias.length).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "0";
+    return [["eye", "Pessoas no período", q(p)], ["arrow", "Visitas no período", q(v)], ["calendar", "Média por dia", media]];
   }
 
   // Barras verticais de uma série só; número no topo só no maior e no último
@@ -416,7 +464,7 @@ window.Motion = (() => {
       const mostra = v != null && v > 0 && (i === iMax || (destacarUltimo && i === itens.length - 1));
       const pos = i < 2 ? " ini" : i > itens.length - 3 ? " fim" : "";
       return `<div class="b${v ? "" : " zero"}${v == null ? " vazio-b" : ""}${pos}" style="--h:${h}%" tabindex="0" data-tip="${esc(x.tip)}">
-        <i></i>${mostra ? `<em>${fmtNum(v)}</em>` : ""}<span>${esc(x.rotulo)}</span></div>`;
+        <i></i>${mostra ? `<em>${fmtNum(v)}</em>` : ""}${x.rotulo ? `<span>${esc(x.rotulo)}</span>` : ""}</div>`;
     }).join("");
   }
   function ranking(itens, { thumbs = false, vazioTxt }) {
@@ -428,37 +476,69 @@ window.Motion = (() => {
         <div class="trilho"><i style="--w:${Math.max(3, Math.round((x.v / max) * 100))}%"></i></div></div>`).join("");
   }
 
+  function renderFaixa() {
+    const { ini, fim } = intervalo();
+    $("ePresets").innerHTML = Object.entries(PRESETS).map(([k, p]) => `<button class="chip ${faixa.p === k ? "on" : ""}" data-p="${k}">${p.txt}</button>`).join("");
+    const datas = faixa.p === "datas";
+    $("eDatas").hidden = !datas;
+    if (datas) {
+      const h = hojeIso();
+      [$("eIni"), $("eFim")].forEach((el) => { el.min = INICIO_CONTAGEM; el.max = h; });
+      if (document.activeElement !== $("eIni")) $("eIni").value = ini;
+      if (document.activeElement !== $("eFim")) $("eFim").value = fim;
+    }
+  }
+
   function renderEst() {
     if (abaAtual !== "inicio" || !E) return;
-    const k = E.chave, m = E.mes();
-    const hora = est.em ? new Date(est.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
-    $("eSub").textContent = "Últimos 14 dias" + (estCarregando ? " · carregando…" : estErro ? "" : hora ? ` · atualizado às ${hora}` : "");
+    renderFaixa();
+    const k = E.chave, { ini, fim, recorte } = intervalo(), { dias, meses } = chavesEst();
+    const periodoTxt = ini === fim ? (fim === hojeIso() ? "Hoje" : isoBR(ini)) : `${isoBR(ini)} a ${isoBR(fim)}`;
+    const hora = estEm ? new Date(estEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+    $("eSub").textContent = periodoTxt + (estCarregando ? " · carregando…" : estErro ? "" : hora ? ` · atualizado às ${hora}` : "");
     $("eAtualizar").disabled = estCarregando;
+    $("eAviso").hidden = !recorte;
+    $("eAviso").textContent = recorte ? `A contagem começou em ${isoBR(INICIO_CONTAGEM)}/${INICIO_CONTAGEM.slice(0, 4)}. Os dias antes disso não têm números.` : "";
 
-    const dias = diasRecentes(DIAS_GRAF).map((d) => {
-      const pe = val(k.pessoas(E.dia(d))), vi = val(k.visitas(E.dia(d)));
-      const nome = fmtDiaSemana.format(d).replace(".", "");
-      return { v: pe, rotulo: E.dia(d).slice(6), tip: pe == null ? `${nome} · carregando` : `${nome} · ${plural(pe, "pessoa", "pessoas")} · ${plural(vi || 0, "visita", "visitas")}` };
+    const todos = diasDoIntervalo().map((d) => d.replace(/-/g, "")), comeco = INICIO_CONTAGEM.replace(/-/g, "");
+    const passo = Math.ceil(todos.length / 15);
+    const itensDias = todos.map((d, i) => {
+      const antes = d < comeco, pe = antes ? 0 : val(k.pessoas(d)), vi = antes ? 0 : val(k.visitas(d));
+      const dt = new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6), 12));
+      const nome = `${SEMANA[dt.getUTCDay()]}, ${d.slice(6)}/${d.slice(4, 6)}`;
+      const rot = i % passo === 0 || i === todos.length - 1 ? (d.slice(6) === "01" || i === 0 ? `${d.slice(6)}/${d.slice(4, 6)}` : d.slice(6)) : "";
+      return { v: pe, rotulo: rot, tip: antes ? `${nome} · antes da contagem` : pe == null ? `${nome} · carregando` : `${nome} · ${plural(pe, "pessoa", "pessoas")} · ${plural(vi || 0, "visita", "visitas")}` };
     });
-    const totalDias = dias.reduce((s, x) => s + (x.v || 0), 0);
-    $("eDias").innerHTML = estErro && !totalDias ? `<p class="e-vazio">${estErro}</p>`
-      : !estCarregando && !totalDias ? `<p class="e-vazio">Ninguém abriu o cardápio ainda desde que a contagem começou. Os números aparecem aqui conforme os clientes visitam o site.</p>`
-      : barras(dias);
+    const totalDias = itensDias.reduce((s, x) => s + (x.v || 0), 0);
+    const carregou = itensDias.every((x) => x.v != null);
+    $("eDias").classList.toggle("densa", todos.length > 31);
+    $("eDias").innerHTML = !dias.length ? `<p class="e-vazio">Nenhum dia com contagem nesse período.</p>`
+      : estErro && !totalDias ? `<p class="e-vazio">${estErro}</p>`
+      : carregou && !totalDias ? `<p class="e-vazio">Ninguém abriu o cardápio nesse período. Os números aparecem aqui conforme os clientes visitam o site.</p>`
+      : barras(itensDias);
 
-    const prods = dados.produtos.filter((p) => p.ativo !== false).map((p) => ({ p, nome: p.nome, v: val(k.produto(m, p.id)) || 0 }));
-    $("eProdutos").innerHTML = ranking(prods, { thumbs: true, vazioTxt: estCarregando ? "Carregando…" : "Ainda sem cliques este mês. Conta quando o cliente toca num sabor para ver a foto grande." });
+    // Cartões por mês: somam os meses do período
+    const mesesTxt = meses.length ? meses.map((m) => `${MESES[+m.slice(4) - 1]}/${m.slice(2, 4)}`).join(", ") : "–";
+    $$(".e-mes").forEach((el) => { el.textContent = (meses.length > 1 ? "Meses: " : "Mês: ") + mesesTxt; });
+    const somaMes = (f) => meses.reduce((s, m) => s + (val(f(m)) || 0), 0);
+    const pendente = (f) => meses.some((m) => val(f(m)) == null);
+    const carregandoTxt = "Carregando…";
 
-    const cats = [CAT_PROMO, ...dados.categorias].map((c) => ({ nome: c, v: val(k.categoria(m, c)) || 0 }));
-    $("eCategorias").innerHTML = ranking(cats, { vazioTxt: estCarregando ? "Carregando…" : "Ainda ninguém tocou nas categorias este mês." });
+    const prods = dados.produtos.filter((p) => p.ativo !== false).map((p) => ({ p, nome: p.nome, v: somaMes((m) => k.produto(m, p.id)) }));
+    const prodPend = estCarregando && dados.produtos.some((p) => pendente((m) => k.produto(m, p.id)));
+    $("eProdutos").innerHTML = ranking(prods, { thumbs: true, vazioTxt: prodPend ? carregandoTxt : "Sem cliques ainda. Conta quando o cliente toca num sabor para ver a foto grande." });
+
+    const cats = [CAT_PROMO, ...dados.categorias].map((c) => ({ nome: c, v: somaMes((m) => k.categoria(m, c)) }));
+    $("eCategorias").innerHTML = ranking(cats, { vazioTxt: estCarregando ? carregandoTxt : "Ainda ninguém tocou nas categorias." });
 
     const per = E.PERIODOS.map(([a, b], i) => {
-      const v = val(k.periodo(m, i));
+      const f = (m) => k.periodo(m, i), v = pendente(f) ? null : somaMes(f);
       return { v, rotulo: `${a}h`, tip: v == null ? "carregando" : `${a}h às ${b}h · ${plural(v, "pessoa", "pessoas")}` };
     });
     const totalPer = per.reduce((s, x) => s + (x.v || 0), 0);
-    $("eHorarios").innerHTML = !estCarregando && !totalPer ? `<p class="e-vazio">Sem visitas este mês ainda.</p>` : barras(per, { destacarUltimo: false });
+    $("eHorarios").innerHTML = !meses.length || (per.every((x) => x.v != null) && !totalPer) ? `<p class="e-vazio">Sem visitas nesse período ainda.</p>` : barras(per, { destacarUltimo: false });
 
-    const cel = val(k.aparelho(m, "cel")) || 0, pc = val(k.aparelho(m, "pc")) || 0, tot = cel + pc, busc = val(k.buscas(m)) || 0;
+    const cel = somaMes((m) => k.aparelho(m, "cel")), pc = somaMes((m) => k.aparelho(m, "pc")), tot = cel + pc, busc = somaMes(k.buscas);
     const pct = (x) => (tot ? Math.round((x / tot) * 100) : 0);
     $("eAparelhos").innerHTML = `<div class="aparelhos">
         <div><div class="ap-num">${tot ? pct(cel) + "%" : "–"}</div><div class="ap-lbl">Celular · ${fmtNum(cel)}</div></div>
@@ -467,6 +547,24 @@ window.Motion = (() => {
       <div class="divisao" role="img" aria-label="Celular ${pct(cel)}%, computador ${pct(pc)}%">${tot ? `<i style="flex:${cel}"></i><i style="flex:${pc}"></i>` : ""}</div>
       <div class="e-extra"><span>${ico("search", 15)}Buscas feitas no cardápio</span><b>${fmtNum(busc)}</b></div>`;
   }
+
+  function mudarFaixa(nova) {
+    faixa = nova; store.set(LS_FAIXA, faixa);
+    renderEst(); renderKpis(); carregarEst();
+  }
+  $("ePresets").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-p]"); if (!b) return;
+    if (b.dataset.p === "datas") { const { ini, fim } = intervalo(); mudarFaixa({ p: "datas", ini, fim }); setTimeout(() => $("eIni").focus(), 30); }
+    else mudarFaixa({ p: b.dataset.p });
+  });
+  $("eAplicar").addEventListener("click", () => {
+    let ini = $("eIni").value, fim = $("eFim").value;
+    if (!ini || !fim) return toast("Escolha as duas datas", "erro");
+    if (ini > fim) [ini, fim] = [fim, ini];
+    if (entre(ini, fim) >= MAX_DIAS) return toast(`Escolha no máximo ${MAX_DIAS} dias de uma vez`, "erro", 3500);
+    mudarFaixa({ p: "datas", ini, fim });
+  });
+  [$("eIni"), $("eFim")].forEach((el) => el.addEventListener("keydown", (e) => { if (e.key === "Enter") $("eAplicar").click(); }));
 
   function renderInicio() {
     renderPublicacao();
