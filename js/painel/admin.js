@@ -111,6 +111,9 @@ window.Motion = (() => {
     down: '<path d="m6 9 6 6 6-6"/>',
     more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
     chart: '<path d="M3 3v18h18"/><path d="M7 15v2M11 11v6M15 7v10M19 12v5"/>',
+    celular: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+    pc: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    ext: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>',
     megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
   };
   const ico = (nome, s = 18) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[nome] || ""}</svg>`;
@@ -288,6 +291,7 @@ window.Motion = (() => {
     const acao = a.dataset.acao;
     if (acao === "novoProduto") abrirProduto(null);
     if (acao === "novaPromo") abrirPromo(null);
+    if (acao === "verSite") abrirSite();
     if (acao === "conexao") abrirAba("conexao");
     if (acao === "tema") aplicarTema(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   });
@@ -349,7 +353,7 @@ window.Motion = (() => {
     if (!gh.token || !temMudancas()) { el.innerHTML = ""; return; }
     const nImg = Object.keys(pendentes).length;
     el.innerHTML = `<div class="card pub-faixa"><div>${ico("send", 18)}<span>Existem <b>alterações não publicadas</b>${nImg ? ` (${plural(nImg, "foto nova", "fotos novas")})` : ""}. Os clientes ainda não veem.</span></div>
-      <div class="row"><a class="btn ghost sm" href="index.html" target="_blank">${ico("eye", 14)}Ver prévia</a><button class="btn accent sm" id="pubAgora">${ico("send", 14)}Publicar</button></div></div>`;
+      <div class="row"><button class="btn ghost sm" data-acao="verSite">${ico("eye", 14)}Ver o cardápio</button><button class="btn accent sm" id="pubAgora">${ico("send", 14)}Publicar</button></div></div>`;
     $("pubAgora").onclick = publicar;
   }
 
@@ -787,11 +791,29 @@ window.Motion = (() => {
     });
   }
   $("scrim").onclick = fecharModal;
+
+  // ---------- Ver o cardápio aqui dentro ----------
+  let vsModo = "previa";
+  function abrirSite(modo) {
+    if (modo) vsModo = modo;
+    const url = vsModo === "previa" ? "index.html?previa=1" : "index.html";
+    $("vsFrame").src = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
+    $("vsAbrir").href = url;
+    $("vsSub").textContent = vsModo === "previa" ? "Como fica com as alterações deste aparelho" : "O que os clientes veem agora";
+    for (const b of $$("#vsModo button")) b.classList.toggle("on", b.dataset.v === vsModo);
+    if ($("mSite").hidden) abrirModal("mSite");
+  }
+  $("vsModo").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && b.dataset.v !== vsModo) abrirSite(b.dataset.v); });
+  $("vsTam").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    for (const x of $$("#vsTam button")) x.classList.toggle("on", x === b);
+    $("vsTela").classList.toggle("pc", b.dataset.v === "pc");
+  });
   document.addEventListener("click", (e) => { if (e.target.closest("[data-fechar]")) fecharModal(); });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && $("confirma").hidden) fecharModal();
     if (e.key === "Tab" && modalAberto && $("confirma").hidden) {
-      const itens = $("button, input, select, textarea, [tabindex]:not([tabindex='-1'])", $(modalAberto)).filter((x) => !x.disabled && x.offsetParent);
+      const itens = $$("button, input, select, textarea, a[href], iframe, [tabindex]:not([tabindex='-1'])", $(modalAberto)).filter((x) => !x.disabled && x.offsetParent);
       if (!itens.length) return;
       const ini = itens[0], fim = itens[itens.length - 1];
       if (!$(modalAberto).contains(document.activeElement)) { e.preventDefault(); ini.focus(); }

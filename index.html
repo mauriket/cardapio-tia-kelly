@@ -452,10 +452,10 @@
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
 </button>
 
-<script src="data.js?v=20261208d"></script>
-<script src="js/comum/promo.js?v=20261208d"></script>
-<script src="js/comum/dados.js?v=20261208d"></script>
-<script src="js/comum/estatisticas.js?v=20261208d"></script>
+<script src="data.js?v=20261210b"></script>
+<script src="js/comum/promo.js?v=20261210b"></script>
+<script src="js/comum/dados.js?v=20261210b"></script>
+<script src="js/comum/estatisticas.js?v=20261210b"></script>
 <script>
 {
 /* ---------- MINI PASTÉIS CAINDO NO FUNDO ---------- */
@@ -497,8 +497,10 @@ async function carregar(){
   return window.DADOS ? Cardapio.normalizar(JSON.parse(JSON.stringify(window.DADOS))) : null;
 }
 
-/* Prévia: quem tem alterações não publicadas no painel (neste aparelho) vê elas aqui */
+/* Prévia: só quando o painel pede (index.html?previa=1). Aberto normal, o site mostra sempre o publicado. */
+const EM_QUADRO = (() => { try { return window.top !== window; } catch { return true; } })();
 function rascunho(){
+  if (!/[?&]previa=1\b/.test(location.search)) return null;
   try {
     const r = JSON.parse(localStorage.getItem('tiakelly_admin_rascunho') || 'null');
     if (r && r.dados && r.base && JSON.stringify(Cardapio.normalizar(r.dados)) !== r.base) return r;
@@ -689,7 +691,7 @@ const prev = rascunho();
    Não conta: prévia do painel, o aparelho de quem administra, testes locais e robôs. */
 const E = window.Estatisticas;
 let semContar = true;
-try { semContar = !!prev || !E || !!localStorage.getItem("tiakelly_nao_contar") || navigator.webdriver ||
+try { semContar = !!prev || EM_QUADRO || /[?&]previa=1\b/.test(location.search) || !E || !!localStorage.getItem("tiakelly_nao_contar") || navigator.webdriver ||
   location.protocol === "file:" || /^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])/.test(location.hostname) || /bot|crawl|spider|preview/i.test(navigator.userAgent); } catch {}
 const contados = new Set();
 function contarUmaVez(marca, k){
@@ -757,10 +759,12 @@ addEventListener("keydown", e => {
 });
 
 if (prev){
+  if (!EM_QUADRO){
   const f = document.createElement("div");
   f.className = "prev-banner";
   f.innerHTML = "<b>Prévia do painel</b> Você está vendo alterações que ainda não foram publicadas. <a href=\"gestao-dkqfepqxutzm.html\">Voltar ao painel</a>";
   document.body.prepend(f);
+  }
   montar(Cardapio.normalizar(prev.dados), prev.pendentes || {});
 } else {
   // mostra na hora o que veio junto com a página e troca se o GitHub tiver algo mais novo
