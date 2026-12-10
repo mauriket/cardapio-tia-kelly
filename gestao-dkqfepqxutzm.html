@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/painel.css?v=20261208d">
-  <script src="js/painel/tema.js?v=20261208d"></script>
+  <link rel="stylesheet" href="css/painel.css?v=20261210a">
+  <script src="js/painel/tema.js?v=20261210a"></script>
 </head>
 <body>
   <!-- ===== Login ===== -->
@@ -37,34 +37,34 @@
   <div class="bg" aria-hidden="true"></div>
   <div class="skeleton" id="skeleton" aria-hidden="true"><div><i class="loader"></i><small>Carregando painel</small></div></div>
 
-  <!-- ===== Topo ===== -->
-  <header class="top">
-    <a class="brand" href="#inicio" data-go="inicio">
+  <!-- ===== Menu lateral (no celular: barra de cima + abas embaixo) ===== -->
+  <aside class="lado" aria-label="Menu do painel">
+    <a class="marca" href="#inicio" data-go="inicio">
       <img src="img/logo.png" alt="">
-      <span>Painel</span>
+      <span><b>Tia Kelly</b><small>Painel do cardápio</small></span>
     </a>
     <nav class="nav" id="nav" aria-label="Seções">
       <span class="nav-pill" id="navPill" aria-hidden="true"></span>
-      <button data-tab="inicio">Visão geral</button>
-      <button data-tab="produtos">Produtos</button>
-      <button data-tab="promocoes">Promoções</button>
-      <button data-tab="categorias">Categorias</button>
-      <button data-tab="site">Site</button>
+      <button data-tab="inicio"><span data-ico="chart"></span><span class="nl">Visão geral</span><span class="nl-curto">Início</span></button>
+      <button data-tab="produtos"><span data-ico="box"></span><span class="nl">Produtos</span></button>
+      <button data-tab="promocoes"><span data-ico="percent"></span><span class="nl">Promoções</span><span class="nl-curto">Promo</span></button>
+      <button data-tab="categorias"><span data-ico="layers"></span><span class="nl">Categorias</span><span class="nl-curto">Categ.</span></button>
+      <button data-tab="site"><span data-ico="megaphone"></span><span class="nl">Site</span></button>
+      <button data-tab="conexao" id="dkConexao"><span data-ico="key"></span><span class="nl">Acesso</span></button>
     </nav>
-    <div class="top-act">
+    <div class="lado-criar">
+      <small class="lado-rotulo">Criar</small>
+      <button class="lado-btn" data-acao="novoProduto"><span data-ico="plus"></span>Novo produto</button>
+      <button class="lado-btn" data-acao="novaPromo"><span data-ico="tag"></span>Nova promoção</button>
+    </div>
+    <div class="lado-pe">
       <span class="status" id="status"><i></i><b id="statusTxt">Carregando…</b></span>
       <button class="btn accent" id="btnPublicar"><span data-ico="send"></span><span class="lbl">Publicar</span><em class="pub-n" id="pubN" hidden></em></button>
+      <div class="lado-mini">
+        <a class="mini-btn" href="index.html" target="_blank" title="Abrir o cardápio"><span data-ico="eye"></span><span class="nl">Cardápio</span></a>
+        <button class="mini-btn" data-acao="tema" title="Tema claro/escuro"></button>
+      </div>
     </div>
-  </header>
-
-  <!-- ===== Atalhos ===== -->
-  <aside class="dock" aria-label="Atalhos">
-    <button class="dk" data-acao="novoProduto" title="Novo produto"><span data-ico="plus"></span></button>
-    <button class="dk" data-acao="novaPromo" title="Nova promoção"><span data-ico="percent"></span></button>
-    <span class="dk-sep"></span>
-    <a class="dk" href="index.html" target="_blank" title="Abrir o cardápio"><span data-ico="eye"></span></a>
-    <button class="dk" data-acao="conexao" title="Acesso" id="dkConexao"><span data-ico="key"></span></button>
-    <button class="dk" data-acao="tema" title="Tema claro/escuro"><span data-ico="moon"></span></button>
   </aside>
 
   <main class="app" id="main">
@@ -75,7 +75,7 @@
     </div>
 
     <div class="page-head">
-      <h1 class="titulo" id="titulo">Visão geral</h1>
+      <div><p class="saudacao" id="saudacao"></p><h1 class="titulo" id="titulo">Visão geral</h1></div>
       <dl class="kpis" id="kpis"></dl>
     </div>
 
@@ -368,11 +368,11 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data.js"></script>
-  <script src="js/comum/promo.js?v=20261208d"></script>
-  <script src="js/comum/dados.js?v=20261208d"></script>
-  <script src="js/comum/estatisticas.js?v=20261208d"></script>
-  <script src="js/painel/mescla.js?v=20261208d"></script>
-  <script src="js/painel/acesso.js?v=20261208d"></script>
-  <script src="js/painel/admin.js?v=20261208d"></script>
+  <script src="js/comum/promo.js?v=20261210a"></script>
+  <script src="js/comum/dados.js?v=20261210a"></script>
+  <script src="js/comum/estatisticas.js?v=20261210a"></script>
+  <script src="js/painel/mescla.js?v=20261210a"></script>
+  <script src="js/painel/acesso.js?v=20261210a"></script>
+  <script src="js/painel/admin.js?v=20261210a"></script>
 </body>
 </html>

@@ -869,3 +869,161 @@ html.com-login body > :not(.login) { visibility: hidden; }
 @media (max-width: 760px) { .toast { bottom: 92px; } }
 .prev-faixa { overflow-wrap: anywhere; }
 .prev-rodape small, .prev-rodape p { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* =====================================================
+   Identidade própria da Tia Kelly
+   Menu lateral, superfícies sólidas, cantos menos redondos,
+   fundo café com pontilhado de cardápio.
+   ===================================================== */
+:root, [data-theme="dark"] {
+  --bg: #0e0a08;
+  --solid: #18120f;
+  --float: #211915;
+  --glass: #18120f;
+  --well: rgba(255, 236, 214, .06);
+  --line: rgba(255, 228, 200, .09);
+  --line-2: rgba(255, 228, 200, .17);
+  --muted: #c2b5a8;
+  --faint: #8d8176;
+  --r-card: 16px;
+  --r-tile: 12px;
+  --r-ctl: 12px;
+  --lado: 248px;
+  --shadow: 0 1px 0 rgba(255, 240, 225, .04) inset, 0 18px 40px -28px rgba(0, 0, 0, .8);
+}
+[data-theme="light"] {
+  --bg: #f7f2ea;
+  --solid: #fffdf9;
+  --float: #ffffff;
+  --glass: #fffdf9;
+  --well: #f3ece2;
+  --line: rgba(60, 35, 15, .10);
+  --line-2: rgba(60, 35, 15, .2);
+  --muted: #5e5045;
+  --faint: #85766a;
+  --shadow: 0 1px 2px rgba(60, 35, 15, .05), 0 14px 30px -22px rgba(60, 35, 15, .3);
+}
+
+/* fundo: pontilhado discreto, como papel de cardápio */
+.bg {
+  background:
+    radial-gradient(circle at 1px 1px, rgba(234, 164, 112, .12) 1px, transparent 1.6px) 0 0 / 22px 22px,
+    radial-gradient(70vw 50vw at 100% 0%, rgba(234, 164, 112, .10), transparent 70%);
+}
+[data-theme="light"] .bg {
+  background:
+    radial-gradient(circle at 1px 1px, rgba(150, 90, 40, .13) 1px, transparent 1.6px) 0 0 / 22px 22px,
+    radial-gradient(70vw 50vw at 100% 0%, rgba(234, 164, 112, .14), transparent 70%);
+}
+.bg::after { display: none; }
+
+/* cartões sólidos, título com linha fina embaixo */
+.card, .modal, .toast, .aviso { background: var(--solid); box-shadow: var(--shadow); }
+.card > header { padding-bottom: 12px; border-bottom: 1px dashed var(--line-2); margin-bottom: 14px; }
+.kpi { background: var(--solid); border-radius: 14px; box-shadow: var(--shadow); }
+.kpi .ic { border-radius: 10px; background: rgba(234, 164, 112, .14); }
+.chip { border-radius: 10px; }
+.btn.accent { background: linear-gradient(180deg, var(--accent-2), var(--accent)); }
+
+/* ---------- Menu lateral ---------- */
+.lado {
+  position: fixed; z-index: 30; top: 0; left: 0; bottom: 0; width: var(--lado);
+  display: flex; flex-direction: column; gap: 18px; padding: 20px 14px 16px;
+  background: var(--solid); border-right: 1px solid var(--line);
+  overflow-y: auto; scrollbar-width: thin;
+}
+.marca { display: flex; align-items: center; gap: 10px; text-decoration: none; padding: 0 6px; }
+.marca img { width: 56px; height: auto; flex: none; }
+[data-theme="light"] .marca img { background: #12141c; border-radius: 12px; padding: 4px; }
+.marca b { display: block; font: 700 16px/1.1 "Unbounded", var(--font); letter-spacing: -.3px; }
+.marca small { display: block; color: var(--faint); font-size: 12px; margin-top: 3px; }
+
+.lado .nav {
+  position: relative; display: flex; flex-direction: column; gap: 2px; margin: 0;
+  padding: 0; background: none; border-radius: 0; overflow: visible;
+}
+.lado .nav button {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 11px 12px; border: 0; border-radius: 12px; background: none; cursor: pointer;
+  color: var(--muted); font-weight: 700; font-size: 14.5px; text-align: left; transition: color .25s, background .25s;
+}
+.lado .nav button:hover { background: var(--well); color: var(--text); }
+.lado .nav button.on { color: var(--text); }
+.lado .nav button.on svg { color: var(--accent-text); }
+.lado .nav button.alerta::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); margin-left: auto; }
+.nl-curto { display: none; }
+.lado .nav-pill {
+  position: absolute; z-index: 0; left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 0;
+  border-radius: 12px; background: rgba(234, 164, 112, .13); box-shadow: inset 3px 0 0 var(--accent);
+  transition: transform .4s var(--ease), height .4s var(--ease), opacity .2s;
+}
+
+.lado-rotulo { display: block; padding: 0 12px 6px; color: var(--faint); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.lado-criar { display: grid; gap: 6px; padding-top: 14px; border-top: 1px dashed var(--line-2); }
+.lado-btn {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--well); color: var(--text); font-weight: 700; font-size: 14px; text-align: left;
+  transition: border-color .2s, transform .2s var(--ease);
+}
+.lado-btn svg { color: var(--accent-text); }
+.lado-btn:hover { border-color: rgba(234, 164, 112, .5); transform: translateX(2px); }
+
+.lado-pe { margin-top: auto; display: grid; gap: 10px; padding-top: 14px; border-top: 1px dashed var(--line-2); }
+.lado-pe .status { padding: 0 6px; }
+.lado-pe #btnPublicar { width: 100%; justify-content: center; padding: 12px; }
+.lado-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mini-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--line); background: none; color: var(--muted); font-size: 12px; font-weight: 700; text-decoration: none;
+}
+.mini-btn:hover { color: var(--text); background: var(--well); }
+
+/* conteúdo ao lado do menu */
+.app { max-width: 1240px; margin: 0 0 0 var(--lado); padding: 26px clamp(18px, 3vw, 40px) 80px; }
+@media (min-width: 1500px) { .app { margin-left: calc(var(--lado) + (100vw - var(--lado) - 1240px) / 2 - 20px); } }
+.saudacao { margin: 0 0 6px; color: var(--accent-text); font-size: 13px; font-weight: 700; text-transform: capitalize; }
+.titulo { font-size: clamp(28px, 3vw, 38px); letter-spacing: -1px; }
+.page-head { align-items: center; margin: 4px 0 22px; }
+
+/* ---------- Celular e tablet: barra em cima, abas embaixo ---------- */
+@media (max-width: 900px) {
+  .lado {
+    position: sticky; top: 0; bottom: auto; width: auto; height: auto; overflow: visible;
+    flex-direction: row; align-items: center; gap: 10px; padding: 10px 14px;
+    border-right: 0; border-bottom: 1px solid var(--line);
+  }
+  .marca img { width: 44px; }
+  .marca small { display: none; }
+  .lado-criar { display: none; }
+  .lado-pe { margin: 0 0 0 auto; padding: 0; border: 0; display: flex; align-items: center; gap: 8px; }
+  .lado-pe #btnPublicar { width: auto; padding: 10px 14px; }
+  .lado-mini { display: flex; }
+  .mini-btn { width: 40px; height: 40px; padding: 0; }
+  .mini-btn .nl { display: none; }
+  .lado .nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; flex-direction: row; gap: 0;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    background: var(--solid); border-top: 1px solid var(--line); box-shadow: 0 -10px 30px -20px rgba(0, 0, 0, .6);
+  }
+  .lado .nav button {
+    flex: 1 1 0; min-width: 0; flex-direction: column; gap: 3px; padding: 7px 2px; font-size: 11px; text-align: center;
+  }
+  .lado .nav button.on { background: rgba(234, 164, 112, .13); }
+  .lado .nav button.alerta::after { position: absolute; top: 6px; right: calc(50% - 16px); margin: 0; }
+  .lado .nav-pill { display: none; }
+  .app { margin: 0; padding: 18px 16px calc(96px + env(safe-area-inset-bottom)); }
+  .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 560px) {
+  .nl:has(+ .nl-curto) { display: none; }
+  .nl-curto { display: inline; }
+  .marca span { display: none; }
+  .lado-pe .status b { display: none; }
+  .lado-pe #btnPublicar .lbl { display: none; }
+  .modal, .modal-lg { z-index: 60; }
+}
+[data-theme] .modal { background: var(--solid); border-radius: 18px; }
+@media (max-width: 760px) { [data-theme] .modal, [data-theme] .modal-lg { border-radius: 20px 20px 0 0; } }
+.saudacao { text-transform: none; }
+.saudacao::first-letter { text-transform: uppercase; }
+@media (max-width: 560px) { #mSelo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } #mSelo button { white-space: nowrap; } }

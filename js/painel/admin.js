@@ -110,6 +110,7 @@ window.Motion = (() => {
     up: '<path d="m18 15-6-6-6 6"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
     more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+    chart: '<path d="M3 3v18h18"/><path d="M7 15v2M11 11v6M15 7v10M19 12v5"/>',
     megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
   };
   const ico = (nome, s = 18) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[nome] || ""}</svg>`;
@@ -157,7 +158,7 @@ window.Motion = (() => {
   function aplicarTema(t) {
     document.documentElement.dataset.theme = t;
     try { localStorage.setItem("tiakelly_admin_tema", t); } catch {}
-    document.querySelector('[data-acao="tema"]').innerHTML = ico(t === "dark" ? "sun" : "moon");
+    document.querySelector('[data-acao="tema"]').innerHTML = ico(t === "dark" ? "sun" : "moon") + '<span class="nl">' + (t === "dark" ? "Claro" : "Escuro") + "</span>";
   }
   aplicarTema(document.documentElement.dataset.theme || "dark");
 
@@ -243,13 +244,13 @@ window.Motion = (() => {
     categorias: () => renderCategorias(), site: () => renderSite(), conexao: () => renderConexao(),
   };
 
+  // Marcador da seção aberta: desliza na vertical no menu lateral (no celular a aba só acende)
   function moverPill() {
     const b = $$("#nav button").find((x) => x.dataset.tab === abaAtual), pill = $("navPill");
-    if (!b) { pill.style.width = "0px"; return; }
-    pill.style.width = b.offsetWidth + "px";
-    pill.style.transform = `translateX(${b.offsetLeft}px)`;
-    const nav = $("nav");
-    if (nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
+    if (!b) { pill.style.opacity = "0"; return; }
+    pill.style.opacity = "1";
+    pill.style.height = b.offsetHeight + "px";
+    pill.style.transform = "translateY(" + b.offsetTop + "px)";
   }
   window.addEventListener("resize", moverPill);
   if ("ResizeObserver" in window) { const ro = new ResizeObserver(moverPill); $$("#nav button").forEach((b) => ro.observe(b)); }
@@ -267,6 +268,9 @@ window.Motion = (() => {
     $$(".tab").forEach((s) => { s.hidden = s.id !== "tab-" + nome; });
     if (trocou) Motion.entrarAba($("tab-" + nome));
     $("titulo").textContent = TITULOS[nome];
+    const hh = (new Date().getUTCHours() + 21) % 24;   // hora de Brasília
+    $("saudacao").textContent = (hh < 12 ? "Bom dia" : hh < 18 ? "Boa tarde" : "Boa noite") + " · " +
+      new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" });
     renderKpis();
     RENDER[nome]();
     if (location.hash !== "#" + nome) history.replaceState(null, "", "#" + nome);
