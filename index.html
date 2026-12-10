@@ -452,10 +452,10 @@
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
 </button>
 
-<script src="data.js?v=20261210b"></script>
-<script src="js/comum/promo.js?v=20261210b"></script>
-<script src="js/comum/dados.js?v=20261210b"></script>
-<script src="js/comum/estatisticas.js?v=20261210b"></script>
+<script src="data.js?v=20261210c"></script>
+<script src="js/comum/promo.js?v=20261210c"></script>
+<script src="js/comum/dados.js?v=20261210c"></script>
+<script src="js/comum/estatisticas.js?v=20261210c"></script>
 <script>
 {
 /* ---------- MINI PASTÉIS CAINDO NO FUNDO ---------- */
@@ -759,12 +759,6 @@ addEventListener("keydown", e => {
 });
 
 if (prev){
-  if (!EM_QUADRO){
-  const f = document.createElement("div");
-  f.className = "prev-banner";
-  f.innerHTML = "<b>Prévia do painel</b> Você está vendo alterações que ainda não foram publicadas. <a href=\"gestao-dkqfepqxutzm.html\">Voltar ao painel</a>";
-  document.body.prepend(f);
-  }
   montar(Cardapio.normalizar(prev.dados), prev.pendentes || {});
 } else {
   // mostra na hora o que veio junto com a página e troca se o GitHub tiver algo mais novo

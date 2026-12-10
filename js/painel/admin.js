@@ -207,8 +207,9 @@ window.Motion = (() => {
     $("pubN").textContent = qtd;
     $("btnPublicar").title = sujo ? plural(qtd, "alteração não publicada", "alterações não publicadas") : "Nada para publicar";
     $("btnPublicar").classList.toggle("pulsar", sujo && !!gh.token);
-    $("avisoConexao").hidden = !!gh.token;
-    $("dkConexao").classList.toggle("alerta", !gh.token);
+    // sem chave de publicação: esconde o botão Publicar e o status (volta sozinho ao conectar)
+    $("btnPublicar").hidden = !gh.token;
+    $("status").hidden = !gh.token;
     if (abaAtual === "inicio" && dados) renderPublicacao();
   }
   window.addEventListener("beforeunload", (e) => { if (dados && temMudancas() && gh.token) { e.preventDefault(); e.returnValue = ""; } });
